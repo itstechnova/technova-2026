@@ -5,6 +5,7 @@ import { AcceptanceEmail } from './emails/acceptance'
 import { ApplicationReceivedEmail } from './emails/application-received'
 import { ConfirmSignupEmail } from './emails/confirm-signup'
 import { ResetPasswordEmail } from './emails/reset-password'
+import { RoleApplicationCopyEmail, type AnswerGroup } from './emails/role-application-copy'
 import { WelcomeEmail } from './emails/welcome'
 
 const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev'
@@ -67,5 +68,23 @@ export async function sendApplicationReceivedEmail(to: string, applicationUrl: s
     to,
     subject: 'We received your TechNova application',
     react: <ApplicationReceivedEmail firstName={firstName} applicationUrl={applicationUrl} />,
+  })
+}
+
+export async function sendRoleApplicationCopyEmail(
+  to: string,
+  args: {
+    applicationTitle: string
+    firstName?: string
+    groups: AnswerGroup[]
+    portalUrl: string
+    hackerOnFile: boolean
+    updated: boolean
+  }
+) {
+  await sendEmail({
+    to,
+    subject: `${args.updated ? 'Updated: ' : ''}a copy of your TechNova ${args.applicationTitle.toLowerCase()}`,
+    react: <RoleApplicationCopyEmail {...args} />,
   })
 }

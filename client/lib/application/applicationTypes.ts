@@ -1,85 +1,73 @@
-// Every application the portal accepts. Each application type is a form config
-// (lib/application/forms/*) plus where its answers are stored and when it closes; the stepper,
-// submit action and submitted view are shared. Adding a type = a form file, an entry here, a
-// migration and a page.
+// The three support-role applications (mentor, volunteer, judge): each is a form config
+// (lib/application/forms/*) plus where its answers are stored. The form, the submit action and the
+// portal are shared. The hacker application keeps its own stepper and actions.
 
-import { APPLICATIONS_CLOSE_AT, APPLICATIONS_CLOSE_DATE_LABEL, APPLICATIONS_CLOSE_TIME_LABEL } from "./config";
-import { hackerForm } from "./forms/hacker";
 import { judgeForm } from "./forms/judge";
 import { mentorForm } from "./forms/mentor";
 import { volunteerForm } from "./forms/volunteer";
 import type { Form } from "./types";
 
-export type ApplicationType = "hacker" | "volunteer" | "mentor" | "judge";
+export type RoleType = "mentor" | "volunteer" | "judge";
 
-export type ApplicationConfig = {
-  applicationType: ApplicationType;
-  /** "Application" for hackers; "Volunteer application" etc. for the others. */
+/** The order the portal lists them in when the applicant hasn't ranked them. */
+export const ROLE_TYPES: readonly RoleType[] = ["mentor", "volunteer", "judge"];
+
+export type RoleConfig = {
+  role: RoleType;
+  /** "Mentor". */
+  name: string;
+  /** "Mentor application" (the judge form is titled "Judging application" in the design). */
   title: string;
+  intro: string;
   form: Form;
   /** The table holding one row per submitted application, keyed by the applicant's user id. */
-  table: string;
-  idColumn: string;
-  /** The page with the form (and, once submitted, the read-only answers). */
-  path: string;
-  closesAt: Date;
-  closeDateLabel: string;
-  closeTimeLabel: string;
+  table: RoleType;
+  idColumn: `${RoleType}_id`;
+  /** The page with the form. */
+  path: `/applicant/${RoleType}`;
+  /** Badge colour in the portal (Figma "Portal by role"): cyan, green, pink. */
+  dotClass: string;
 };
 
-export const APPLICATIONS: Record<ApplicationType, ApplicationConfig> = {
-  hacker: {
-    applicationType: "hacker",
-    title: "Application",
-    form: hackerForm,
-    table: "hacker",
-    idColumn: "hacker_id",
-    path: "/applicant/application",
-    closesAt: APPLICATIONS_CLOSE_AT,
-    closeDateLabel: APPLICATIONS_CLOSE_DATE_LABEL,
-    closeTimeLabel: APPLICATIONS_CLOSE_TIME_LABEL,
-  },
-  volunteer: {
-    applicationType: "volunteer",
-    title: "Volunteer application",
-    form: volunteerForm,
-    table: "volunteer",
-    idColumn: "volunteer_id",
-    path: "/applicant/volunteer",
-    // 11:59 PM Eastern (EST, UTC-5) on Dec 11, 2026.
-    closesAt: new Date("2026-12-12T04:59:59Z"),
-    closeDateLabel: "Dec 11, 2026",
-    closeTimeLabel: "11:59 PM ET",
-  },
+export const ROLES: Record<RoleType, RoleConfig> = {
   mentor: {
-    applicationType: "mentor",
+    role: "mentor",
+    name: "Mentor",
     title: "Mentor application",
+    intro:
+      "Thank you for your interest in mentoring at TechNova! Mentors guide hacker teams, answer technical questions, and help hackers grow their skills. Please have your resume ready to upload before starting.",
     form: mentorForm,
     table: "mentor",
     idColumn: "mentor_id",
     path: "/applicant/mentor",
-    // 11:59 PM Eastern (EST, UTC-5) on Dec 11, 2026.
-    closesAt: new Date("2026-12-12T04:59:59Z"),
-    closeDateLabel: "Dec 11, 2026",
-    closeTimeLabel: "11:59 PM ET",
+    dotClass: "bg-tn-cyan",
+  },
+  volunteer: {
+    role: "volunteer",
+    name: "Volunteer",
+    title: "Volunteer application",
+    intro:
+      "Thank you for your interest in volunteering at TechNova! Volunteers help the event run smoothly and are a key point of contact between hackers and organizers. Please have your resume ready to upload before starting.",
+    form: volunteerForm,
+    table: "volunteer",
+    idColumn: "volunteer_id",
+    path: "/applicant/volunteer",
+    dotClass: "bg-tn-green",
   },
   judge: {
-    applicationType: "judge",
-    title: "Judge application",
+    role: "judge",
+    name: "Judge",
+    title: "Judging application",
+    intro:
+      "Hello! We're now accepting applications for hackathon judges. If you have strong technical or hackathon experience and will be available to join us in person, please fill out the form below.",
     form: judgeForm,
     table: "judge",
     idColumn: "judge_id",
     path: "/applicant/judge",
-    // 11:59 PM Eastern (EST, UTC-5) on Dec 11, 2026.
-    closesAt: new Date("2026-12-12T04:59:59Z"),
-    closeDateLabel: "Dec 11, 2026",
-    closeTimeLabel: "11:59 PM ET",
+    dotClass: "bg-tn-pink",
   },
 };
 
-export function isApplicationType(value: unknown): value is ApplicationType {
-  return typeof value === "string" && Object.hasOwn(APPLICATIONS, value);
+export function isRoleType(value: unknown): value is RoleType {
+  return typeof value === "string" && Object.hasOwn(ROLES, value);
 }
-
-export const applicationOpen = (applicationType: ApplicationType, now: Date = new Date()) =>
-  now <= APPLICATIONS[applicationType].closesAt;

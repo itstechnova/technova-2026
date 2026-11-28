@@ -1,39 +1,31 @@
-// The judge application (TechNova 6). Same shape as the hacker, volunteer and mentor forms:
-// question ids are column names in public.judge, or in public.user for the shared profile questions.
+// The judge application (Figma "08 · … v2 / 04 · Judge application"). One long page; each section
+// is an anchor group, not a step. Question ids are column names in public.judge, or in public.user
+// for the shared profile questions (forms/roleShared.ts). Judges aren't asked the mentor/volunteer
+// availability grid: they are only needed on the Sunday.
 
 import type { Form } from "../types";
 import { toOptions } from "./options";
-import { HEARD_FROM_OPTIONS, age, codeOfConduct, firstName, lastName, pronouns, resume } from "./shared";
+import {
+  additionalComments,
+  codeOfConduct,
+  contactEmail,
+  firstName,
+  heardFrom,
+  lastName,
+  links,
+  pronouns,
+  resume,
+} from "./roleShared";
 
 /** Stored value of the conflict-of-interest answer that reveals the explanation question. */
-const CONFLICT_YES = "Yes (please explain below)";
+export const CONFLICT_YES = "Yes (please explain below)";
 
 export const judgeForm: Form = [
   {
-    id: "welcome",
-    title: "Welcome to TechNova!",
-    shortTitle: "Welcome",
-    description:
-      "Hello! We're now accepting applications for hackathon judges. If you have strong technical or hackathon experience and will be available to join us in person, please fill out the form below.",
-    questions: [
-      {
-        id: "contact_email",
-        type: "short_text",
-        inputType: "email",
-        prompt: "Email address",
-        description:
-          "Please provide an email address where we can reach you and send application updates.",
-        required: true,
-      },
-      age,
-    ],
-  },
-  {
     id: "about",
-    title: "General Questions",
-    shortTitle: "About you",
-    description: "These are some basic questions to get to know you better!",
+    title: "About you",
     questions: [
+      contactEmail,
       firstName,
       lastName,
       pronouns,
@@ -41,21 +33,48 @@ export const judgeForm: Form = [
         id: "role_and_organization",
         type: "short_text",
         prompt: "What is your current role and company or school?",
-        description: "e.g. Software Engineer at Company X, or 4th-year Computer Science at University Y",
+        description: "100 characters maximum.",
+        placeholder: "Role, company or school",
         required: true,
+        maxChars: 100,
+      },
+      { ...resume, prompt: "Please attach your resume below" },
+      { ...links, prompt: "LinkedIn, GitHub, or portfolio link", description: undefined },
+    ],
+  },
+  {
+    id: "availability",
+    title: "Availability",
+    questions: [
+      {
+        id: "in_person",
+        type: "single_choice",
+        prompt:
+          "Are you available to attend the hackathon in person in Waterloo on Sunday, Jan 24, from 10:00 AM to 4:00 PM?",
+        required: true,
+        options: toOptions(["Yes", "No"]),
       },
       {
-        id: "links",
-        type: "short_text",
-        prompt: "LinkedIn, GitHub, or portfolio link",
+        id: "briefing_session",
+        type: "single_choice",
+        prompt: "Are you able to attend a judge briefing session before the event?",
+        required: true,
+        options: toOptions(["Yes", "No", "Maybe"]),
       },
     ],
   },
   {
-    id: "experience",
-    title: "Experience",
+    id: "judging",
+    title: "Judging experience",
     questions: [
-      { ...resume, prompt: "Please attach your resume below." },
+      {
+        id: "why_judge",
+        type: "paragraph",
+        prompt: "Why are you interested in being a judge at TechNova?",
+        description: "150 words maximum.",
+        required: true,
+        maxWords: 150,
+      },
       {
         id: "judging_experience",
         type: "single_choice",
@@ -66,14 +85,16 @@ export const judgeForm: Form = [
       {
         id: "judging_experience_details",
         type: "paragraph",
-        prompt: "Please list the events and your role.",
+        prompt: "If yes, please list the events and your role.",
+        description: "100 words maximum.",
+        maxWords: 100,
         showIf: { question: "judging_experience", equals: "Yes" },
       },
       {
         id: "judging_areas",
         type: "multi_choice",
         prompt: "Which areas are you most comfortable evaluating projects in?",
-        description: "Select all that apply.",
+        description: "Select all that apply",
         required: true,
         allowOther: true,
         options: toOptions([
@@ -89,51 +110,32 @@ export const judgeForm: Form = [
           "Business Impact and Ideation",
         ]),
       },
-    ],
-  },
-  {
-    id: "judging",
-    title: "Judging",
-    questions: [
-      {
-        id: "why_judge",
-        type: "paragraph",
-        prompt: "Why are you interested in being a judge at TechNova?",
-        required: true,
-      },
       {
         id: "standout_qualities",
         type: "paragraph",
         prompt: "What qualities do you look for in a standout hackathon project?",
+        description: "150 words maximum.",
         required: true,
+        maxWords: 150,
       },
       {
         id: "constructive_feedback",
         type: "paragraph",
         prompt: "How would you give constructive feedback to a team whose project didn't work as planned?",
+        description: "150 words maximum.",
         required: true,
+        maxWords: 150,
       },
     ],
   },
   {
     id: "final",
-    title: "Almost Done!",
-    shortTitle: "Final questions",
+    title: "A few last things",
     questions: [
       {
-        id: "in_person",
-        type: "single_choice",
+        ...codeOfConduct,
         prompt:
-          "Are you available to attend the hackathon in person in Waterloo on Sunday, Jan 24, from 11:00 AM to 5:00 PM?",
-        required: true,
-        options: toOptions(["Yes", "No"]),
-      },
-      {
-        id: "briefing_session",
-        type: "single_choice",
-        prompt: "Are you able to attend a judge briefing session before the event?",
-        required: true,
-        options: toOptions(["Yes", "No", "Maybe"]),
+          "Do you agree to uphold the MLH Code of Conduct and TechNova's values, and to judge fairly and without bias?",
       },
       {
         id: "conflict_of_interest",
@@ -146,35 +148,15 @@ export const judgeForm: Form = [
       {
         id: "conflict_details",
         type: "paragraph",
-        prompt: "Please explain your conflict of interest.",
+        prompt: "If yes, please explain.",
+        description: "100 words maximum.",
+        // Only shown after a Yes, and then organizers need the explanation.
         required: true,
+        maxWords: 100,
         showIf: { question: "conflict_of_interest", equals: CONFLICT_YES },
       },
-      {
-        id: "heard_from",
-        type: "single_choice",
-        prompt: "Where did you hear about this opportunity?",
-        allowOther: true,
-        options: toOptions([...HEARD_FROM_OPTIONS, "Corporate Opportunity"]),
-      },
-      {
-        id: "additional_comments",
-        type: "paragraph",
-        prompt: "Any additional comments?",
-        description: "e.g. specific availability, questions, ideas…",
-      },
-    ],
-  },
-  {
-    id: "agreements",
-    title: "Before you submit",
-    placement: "review",
-    questions: [
-      {
-        ...codeOfConduct,
-        prompt:
-          "I agree to uphold the MLH Code of Conduct and TechNova's values, and to judge fairly and without bias.",
-      },
+      { ...heardFrom, required: false },
+      additionalComments,
     ],
   },
 ];
