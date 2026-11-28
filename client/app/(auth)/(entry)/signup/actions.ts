@@ -5,6 +5,9 @@ import { redirect } from 'next/navigation'
 import { headers } from 'next/headers'
 import { confirmRedirectUrl, safeNextPath } from '@/components/auth/safeNext'
 import { SUPPORT_EMAIL } from '@/lib/application/config'
+import { ROLES, ROLE_TYPES } from '@/lib/application/applicationTypes'
+
+const isRoleFormPath = (path: string) => ROLE_TYPES.some((role) => path === ROLES[role].path)
 
 export type SignupState = {
   error?: string
@@ -34,7 +37,8 @@ export async function signUp(prevState: SignupState, formData: FormData): Promis
     email,
     password,
     options: {
-      data: { full_name: name },
+      // An account made through a role door (`next` is a role form) starts on the support track.
+      data: { full_name: name, ...(next && isRoleFormPath(next) ? { track: 'support' } : {}) },
       // Where the confirmation link lands after Supabase verifies it (see confirmRedirectUrl).
       ...(origin ? { emailRedirectTo: confirmRedirectUrl(origin, next) } : {}),
     },

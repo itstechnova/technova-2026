@@ -37,12 +37,25 @@ const MISSION = [
   { name: "Hack", note: EVENT_DATES_SHORT_LABEL },
 ];
 
-/** Where the hacker is on the way to the event. `current` is the index of the step in progress. */
-export function MissionTracker({ current }: { current: number }) {
+export type MissionStep = { name: string; note: string };
+
+/**
+ * Where the applicant is on the way to the event. `current` is the index of the step in progress.
+ * Hackers' steps by default; the support portal passes its own (Figma "05 · Role portal").
+ */
+export function MissionTracker({
+  current,
+  steps = MISSION,
+  title = "Your mission",
+}: {
+  current: number;
+  steps?: MissionStep[];
+  title?: string;
+}) {
   return (
-    <Section title="Your mission">
-      <ol className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 lg:grid-cols-6">
-        {MISSION.map((step, index) => {
+    <Section title={title}>
+      <ol className={`grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 ${steps.length === 5 ? "lg:grid-cols-5" : "lg:grid-cols-6"}`}>
+        {steps.map((step, index) => {
           const done = index < current;
           const active = index === current;
           return (

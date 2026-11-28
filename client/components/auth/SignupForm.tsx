@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useActionState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { ROLES, isRoleType } from '@/lib/application/applicationTypes'
 import { signInWithGoogle } from '@/app/(auth)/(entry)/login/actions'
 import { signUp } from '@/app/(auth)/(entry)/signup/actions'
 import { fieldLabel } from '@/components/portal/ui'
@@ -25,7 +26,10 @@ import { SIGNUP_STORAGE_KEY, safeNextPath, withNext } from './safeNext'
 export function SignupForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const next = safeNextPath(searchParams.get('next'))
+  // `?role=mentor|volunteer|judge` (the role doors, Figma "08 · … v2 / Access flow") is a shortcut
+  // for that role's form as `next`: the account then starts on the support track (signup/actions.ts).
+  const role = searchParams.get('role')
+  const next = safeNextPath(searchParams.get('next')) ?? (isRoleType(role) ? ROLES[role].path : null)
   const [state, formAction, isPending] = useActionState(signUp, null)
 
   useEffect(() => {

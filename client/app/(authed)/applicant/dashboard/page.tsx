@@ -6,6 +6,7 @@ import { applicationsOpen } from "@/lib/application/config";
 import { requireRole } from "@/lib/auth/dal";
 import { getMyHackerApplication } from "@/lib/data/hackerApplication";
 import { getMyHackerDraft } from "@/lib/data/hackerDraft";
+import { SUPPORT_HOME, getTrack } from "@/lib/data/track";
 
 /** The application is in and waiting for a decision. */
 function Submitted() {
@@ -26,6 +27,8 @@ function Submitted() {
 export default async function ApplicantDashboard() {
   const user = await requireRole(["admin", "applicant"]);
   if (!user) redirect("/login");
+  // Mentors, volunteers and judges have their own overview (login sends everyone here first).
+  if ((await getTrack(user)) === "support") redirect(SUPPORT_HOME);
   const application = await getMyHackerApplication();
 
   if (application) return <Submitted />;
