@@ -91,6 +91,8 @@ export function FileUploadField({ question, value, onChange, error, disabled }: 
 
   const shownError = uploadError ?? error;
   const busy = disabled || uploading;
+  const [dragging, setDragging] = useState(false);
+  const hint = `${question.accept.join(" or ")} · ${formatBytes(question.maxBytes)} max`;
 
   return (
     <QuestionShell question={question} ids={ids} error={shownError} group>
@@ -108,28 +110,59 @@ export function FileUploadField({ question, value, onChange, error, disabled }: 
         }}
         disabled={busy}
       />
-      <div className="flex flex-wrap items-center gap-3">
-        {value && (
-          <p className="min-w-0 rounded-[10px] border border-tn-cyan px-4 py-2.5 text-base break-all text-tn-ink">
+      {value ? (
+        // Figma "Resume upload": once a file is in, its name with Replace and Remove.
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="min-w-0 rounded-[10px] border border-tn-cyan bg-tn-cyan/10 px-4 py-2.5 text-base break-all text-tn-ink">
             {fileNameFromPath(value)}
           </p>
-        )}
+          <button
+            type="button"
+            data-focus-target
+            onClick={() => input.current?.click()}
+            disabled={busy}
+            aria-describedby={describedBy(question, ids, { error: shownError ?? undefined })}
+            className={cn(buttonSecondary, compactButton)}
+          >
+            {uploading ? "Uploading…" : "Replace"}
+          </button>
+          {!uploading && (
+            <button type="button" onClick={remove} disabled={busy} className={cn(buttonSecondary, compactButton)}>
+              Remove
+            </button>
+          )}
+        </div>
+      ) : (
+        // The drop zone is one big button, so it works from the keyboard and on phones too.
         <button
           type="button"
           data-focus-target
           onClick={() => input.current?.click()}
+          onDragOver={(event) => {
+            event.preventDefault();
+            if (!busy) setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(event) => {
+            event.preventDefault();
+            setDragging(false);
+            const file = event.dataTransfer.files?.[0];
+            if (file && !busy) void upload(file);
+          }}
           disabled={busy}
           aria-describedby={describedBy(question, ids, { error: shownError ?? undefined })}
-          className={cn(buttonSecondary, compactButton)}
+          className={cn(
+            "flex min-h-[74px] w-full cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[10px] border-[1.5px] border-dashed border-tn-muted/70 bg-white/10 px-4 py-3 text-center transition hover:border-tn-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tn-cyan disabled:cursor-not-allowed disabled:opacity-70",
+            dragging && "border-tn-cyan bg-tn-cyan/15",
+            shownError && "border-tn-error",
+          )}
         >
-          {uploading ? "Uploading…" : value ? "Replace file" : "Upload file"}
+          <span className="text-base font-semibold text-tn-ink">
+            {uploading ? "Uploading…" : "Drop your resume here or browse"}
+          </span>
+          <span className="text-[13px] text-tn-muted">{hint}</span>
         </button>
-        {value && !uploading && (
-          <button type="button" onClick={remove} disabled={busy} className={cn(buttonSecondary, compactButton)}>
-            Remove
-          </button>
-        )}
-      </div>
+      )}
       <p aria-live="polite" className="sr-only">
         {uploading ? "Uploading your file" : value ? `Uploaded ${fileNameFromPath(value)}` : ""}
       </p>

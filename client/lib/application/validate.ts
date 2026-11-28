@@ -4,7 +4,10 @@
 
 import {
   OTHER_PREFIX,
+  gridCellValue,
   type AnswerValue,
+  type CheckboxGridQuestion,
+  type FileQuestion,
   type Answers,
   type Form,
   type FormSection,
@@ -22,6 +25,8 @@ const INVALID = "Please answer this question again";
 const OTHER_MARKER = OTHER_PREFIX.trimEnd();
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// A web address: optional scheme, then a host with a dot. Lenient on purpose ("linkedin.com/in/x").
+const URL_PATTERN = /^(https?:\/\/)?[^\s/.]+\.[^\s]+$/i;
 const PHONE_PATTERN = /^[\d\s()+-]+$/;
 const MIN_PHONE_DIGITS = 7;
 const MAX_PHONE_DIGITS = 15;
@@ -58,6 +63,7 @@ export function isAnswered(question: Question, value: AnswerValue | undefined): 
     case "consent":
       return value === true;
     case "multi_choice":
+    case "checkbox_grid":
       return Array.isArray(value) && value.length > 0;
     default:
       return typeof value === "string" && value.trim() !== "";
@@ -79,6 +85,20 @@ export function wordLimitError(
     : null;
 }
 
+/**
+ * The problem with a text answer that is over its character limit, or null. Shown live, like
+ * `wordLimitError`; the counter beside the field shows the running count.
+ */
+export function charLimitError(
+  question: ShortTextQuestion | ParagraphQuestion,
+  value: string,
+): string | null {
+  if (question.maxChars === undefined) return null;
+  return value.trim().length > question.maxChars
+    ? `Please keep this to ${question.maxChars} characters or fewer`
+    : null;
+}
+
 function validateText(
   question: ShortTextQuestion | ParagraphQuestion,
   value: string,
@@ -96,11 +116,17 @@ function validateText(
     }
   }
 
+  if (question.maxChars !== undefined && value.length > question.maxChars) {
+    return `Please keep this to ${question.maxChars} characters or fewer (you have ${value.length})`;
+  }
+
   if (question.type === "paragraph") return null;
 
   switch (question.inputType) {
     case "email":
       return EMAIL_PATTERN.test(value) ? null : "Please enter a valid email address";
+    case "url":
+      return URL_PATTERN.test(value) ? null : "Please enter a web address, e.g. linkedin.com/in/you";
     case "number": {
       if (!/^\d+$/.test(value)) return "Please enter a whole number";
       const age = Number(value);
@@ -147,6 +173,41 @@ function validateChoices(question: MultiChoiceQuestion, values: string[]): strin
   return null;
 }
 
+/** Every cell of a checkbox grid that exists, as stored values. */
+export function gridCells(question: CheckboxGridQuestion): string[] {
+  const skip = new Set(question.skip);
+  return question.rows.flatMap((row) =>
+    question.columns.map((column) => gridCellValue(column, row)).filter((cell) => !skip.has(cell)),
+  );
+}
+
+function validateGrid(question: CheckboxGridQuestion, values: string[]): string | null {
+  if (new Set(values).size !== values.length) return INVALID;
+  const cells = new Set(gridCells(question));
+  return values.every((value) => cells.has(value)) ? null : INVALID;
+}
+
+// `<user id>/<question id>/<timestamp>-<file name>`; see FileQuestion.
+const FILE_PATH_PATTERN = /^[0-9a-f-]{36}\/[a-z0-9_]+\/\d+-[^/\\]+$/;
+
+/** The file name an applicant picked, from a stored path: ".../1700000000000-resume.pdf" → "resume.pdf". */
+export function fileNameFromPath(path: string): string {
+  return path.slice(path.lastIndexOf("/") + 1).replace(/^\d+-/, "");
+}
+
+/** The owner's user id from a stored path (its first folder). */
+export function fileOwner(path: string): string {
+  return path.split("/", 1)[0];
+}
+
+function validateFile(question: FileQuestion, path: string): string | null {
+  if (!FILE_PATH_PATTERN.test(path) || path.split("/")[1] !== question.id) return INVALID;
+  const name = path.toLowerCase();
+  return question.accept.some((extension) => name.endsWith(extension))
+    ? null
+    : `Please upload a ${question.accept.join(" or ")} file`;
+}
+
 /** A human-readable problem with this question's answer, or null when it is fine. */
 export function validateQuestion(question: Question, answers: Answers): string | null {
   if (!isVisible(question, answers)) return null;
@@ -166,6 +227,21 @@ export function validateQuestion(question: Question, answers: Answers): string |
       const values = value.map((item) => item.trim());
       if (values.length === 0) return question.required ? REQUIRED : null;
       return validateChoices(question, values);
+    }
+
+    case "checkbox_grid": {
+      if (value === undefined) return question.required ? REQUIRED : null;
+      if (!Array.isArray(value) || !value.every((item) => typeof item === "string")) {
+        return INVALID;
+      }
+      if (value.length === 0) return question.required ? REQUIRED : null;
+      return validateGrid(question, value);
+    }
+
+    case "file": {
+      if (value === undefined || value === "") return question.required ? "Please upload a file" : null;
+      if (typeof value !== "string") return INVALID;
+      return validateFile(question, value);
     }
 
     default: {

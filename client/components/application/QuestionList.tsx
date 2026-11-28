@@ -9,7 +9,11 @@ export function focusQuestion(id: string) {
   const wrapper = document.querySelector<HTMLElement>(`[data-question="${CSS.escape(id)}"]`);
   if (!wrapper) return;
   wrapper.scrollIntoView({ block: "center" });
-  wrapper.querySelector<HTMLElement>("input, select, textarea")?.focus({ preventScroll: true });
+  // A file question's input is hidden; its upload button is marked as the thing to focus.
+  const target =
+    wrapper.querySelector<HTMLElement>("[data-focus-target]") ??
+    wrapper.querySelector<HTMLElement>("input:not([type=file]), select, textarea");
+  target?.focus({ preventScroll: true });
 }
 
 /** The visible questions of a section, each wired to the draft's answers and errors. */

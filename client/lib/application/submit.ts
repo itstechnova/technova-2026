@@ -5,10 +5,10 @@ import { headers } from 'next/headers'
 
 import { applicationsOpen } from '@/lib/application/config'
 import { hackerForm } from '@/lib/application/forms/hacker'
-import type { Answers, AnswerValue, Question, SubmitResult } from '@/lib/application/types'
-import { isVisible, validateForm, visibleAnswers } from '@/lib/application/validate'
+import type { Answers, SubmitResult } from '@/lib/application/types'
+import { validateForm, visibleAnswers } from '@/lib/application/validate'
 import { requireRole } from '@/lib/auth/dal'
-import { isNumberQuestion, questionsForTable, type DbRow } from '@/lib/data/hackerApplication'
+import { buildRow, isNumberQuestion, questionsForTable, type DbRow } from '@/lib/data/hackerApplication'
 import { sendApplicationReceivedEmail } from '@/lib/resend/send'
 import { SITE_URL } from '@/lib/site'
 import { createClient } from '@/lib/supabase/server'
@@ -18,37 +18,6 @@ const ALREADY_SUBMITTED = 'You have already submitted your application.'
 const INVALID = 'Some answers need your attention. Please review them and try again.'
 const UNIQUE_VIOLATION = '23505'
 const SMALLINT_MAX = 32767
-
-/** Maps one cleaned answer to its column value. Unanswered questions are stored as null. */
-function toColumn(
-  question: Question,
-  value: AnswerValue | undefined,
-  visible: boolean
-): string | string[] | boolean | number | null {
-  switch (question.type) {
-    case 'consent':
-      // An unticked consent that was shown is an explicit "no".
-      return visible ? value === true : null
-    case 'multi_choice': {
-      if (!Array.isArray(value)) return null
-      const items = value.filter((item) => typeof item === 'string' && item !== '')
-      return items.length > 0 ? items : null
-    }
-    default: {
-      if (typeof value !== 'string' || value === '') return null
-      return isNumberQuestion(question) ? Number.parseInt(value, 10) : value
-    }
-  }
-}
-
-/** Builds a row from the form's own question ids only; client input is never spread in. */
-function buildRow(questions: Question[], answers: Answers): DbRow {
-  const row: DbRow = {}
-  for (const question of questions) {
-    row[question.id] = toColumn(question, answers[question.id], isVisible(question, answers))
-  }
-  return row
-}
 
 export async function submitHackerApplication(answers: Answers): Promise<SubmitResult> {
   // Server Actions are public endpoints: re-check the session and treat `answers` as untrusted.

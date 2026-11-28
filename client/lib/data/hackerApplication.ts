@@ -2,6 +2,7 @@ import 'server-only'
 
 import { hackerForm } from '@/lib/application/forms/hacker'
 import type { Answers, AnswerValue, Form, Question } from '@/lib/application/types'
+import { isVisible } from '@/lib/application/validate'
 import { requireRole } from '@/lib/auth/dal'
 import { createClient } from '@/lib/supabase/server'
 
@@ -26,13 +27,14 @@ export function isNumberQuestion(question: Question): boolean {
 }
 
 /** Maps a stored column value back to the form's answer shape. `undefined` = no answer. */
-function toAnswer(question: Question, value: unknown): AnswerValue | undefined {
+export function toAnswer(question: Question, value: unknown): AnswerValue | undefined {
   if (value === null || value === undefined) return undefined
 
   switch (question.type) {
     case 'consent':
       return typeof value === 'boolean' ? value : undefined
     case 'multi_choice':
+    case 'checkbox_grid':
       return Array.isArray(value)
         ? value.filter((item): item is string => typeof item === 'string')
         : undefined
@@ -42,7 +44,7 @@ function toAnswer(question: Question, value: unknown): AnswerValue | undefined {
   }
 }
 
-function rowToAnswers(questions: Question[], row: DbRow | null): Answers {
+export function rowToAnswers(questions: Question[], row: DbRow | null): Answers {
   const answers: Answers = {}
   if (!row) return answers
 
@@ -97,4 +99,36 @@ export async function getMyHackerApplication(): Promise<{
     },
     submittedAt: typeof submittedAt === 'string' ? submittedAt : null,
   }
+}
+
+/** Maps one cleaned answer to its column value. Unanswered questions are stored as null. */
+export function toColumn(
+  question: Question,
+  value: AnswerValue | undefined,
+  visible: boolean
+): string | string[] | boolean | number | null {
+  switch (question.type) {
+    case 'consent':
+      // An unticked consent that was shown is an explicit "no".
+      return visible ? value === true : null
+    case 'multi_choice':
+    case 'checkbox_grid': {
+      if (!Array.isArray(value)) return null
+      const items = value.filter((item) => typeof item === 'string' && item !== '')
+      return items.length > 0 ? items : null
+    }
+    default: {
+      if (typeof value !== 'string' || value === '') return null
+      return isNumberQuestion(question) ? Number.parseInt(value, 10) : value
+    }
+  }
+}
+
+/** Builds a row from the form's own question ids only; client input is never spread in. */
+export function buildRow(questions: Question[], answers: Answers): DbRow {
+  const row: DbRow = {}
+  for (const question of questions) {
+    row[question.id] = toColumn(question, answers[question.id], isVisible(question, answers))
+  }
+  return row
 }
