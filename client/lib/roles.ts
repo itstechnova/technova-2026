@@ -1,4 +1,5 @@
 import type { PlanetKind } from "@/components/landing/shared";
+import { withNext } from "@/components/auth/safeNext";
 
 // The three ways to help run TechNova without hacking (Figma "08 · Mentor, volunteer & judge
 // portal", frame "01 · Get involved · role guide"). Each has its own application.
@@ -56,8 +57,14 @@ export const ROLES: Role[] = [
 
 export const GET_INVOLVED_PATH = "/get-involved";
 
-/** Sign-up with the chosen role carried in the link, so the new account starts on that role's track. */
-export const roleSignupPath = (role: RoleId) => `/signup?role=${role}`;
+/** A role's application form. */
+export const roleApplicationPath = (role: RoleId) => `/applicant/${role}`;
+
+/**
+ * Sign-up with the role's application as its destination (`next`): a new account lands on that
+ * form once verified, and a signed-in applicant is sent straight to it.
+ */
+export const roleSignupPath = (role: RoleId) => withNext("/signup", roleApplicationPath(role));
 
 // Each role's accent colour, as whole class names so Tailwind can see them.
 export const ROLE_ACCENT: Record<RoleId, { border: string; text: string }> = {

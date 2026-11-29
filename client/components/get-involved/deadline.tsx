@@ -27,7 +27,7 @@ export function RoleDeadline({ className = "" }: { className?: string }) {
   );
 }
 
-/** A role card's action: its own Apply button, which carries the role into sign-up. */
+/** A role card's action: its own Apply button, which leads through sign-up to that role's application. */
 export function RoleApplyLink({ role }: { role: Role }) {
   const open = useRoleApplicationsOpen();
   if (!open) return <p className="py-[15px] text-lg leading-[1.35] font-semibold text-tn-muted">Applications closed</p>;
