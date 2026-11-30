@@ -1,8 +1,10 @@
 // Which applications an account's portal shows. One portal serves hackers, mentors, volunteers and
 // judges, but each account only sees what it came for: the role it signed up as, plus any other
-// application it has started. Everything else stays out of the way: the remaining support roles
-// are offered in a collapsed "Other roles" list, and the hacker application is never offered to an
-// account that signed up as a mentor, volunteer or judge.
+// application it has started. Everything else is left out of the portal altogether, not shown
+// greyed out: a hacker is offered no other role, and a mentor, volunteer or judge is never offered
+// the hacker application (only the other support roles, in a collapsed "Other roles" list).
+// Someone who wants another application gets there from the public site's doors (/get-involved,
+// or Apply), and it joins their portal once they start it.
 
 import {
   APPLICATIONS,
@@ -32,7 +34,10 @@ export type ApplicationFocus = {
   primary: ApplicationRole;
   /** The applications to show: the primary one first, then any others the account has started. */
   shown: ApplicationRole[];
-  /** Support roles the account could also apply for, kept collapsed. Never the hacker application. */
+  /**
+   * Support roles the account could also apply for, kept collapsed. Empty for a hacker, and never
+   * the hacker application.
+   */
   more: RoleType[];
 };
 
@@ -54,5 +59,6 @@ export function applicationFocus(
       ? "hacker"
       : started[0];
   const shown = [primary, ...started.filter((role) => role !== primary)];
-  return { primary, shown, more: ROLE_TYPES.filter((role) => !shown.includes(role)) };
+  const more = primary === "hacker" ? [] : ROLE_TYPES.filter((role) => !shown.includes(role));
+  return { primary, shown, more };
 }

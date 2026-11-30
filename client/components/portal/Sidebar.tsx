@@ -16,8 +16,9 @@ import { BrandLockup } from "@/components/portal/ui";
 // button reveals the same links.
 
 // One portal for every applicant, but each account sees its own side of it (lib/application/focus.ts):
-// "My applications" lists what the account signed up for and anything else it has started. The
-// support roles it hasn't applied for wait in a collapsed "Other roles" list.
+// "My applications" lists what the account signed up for and anything else it has started. A
+// mentor, volunteer or judge also gets the other support roles in a collapsed "Other roles" list;
+// a hacker gets no other roles.
 
 type NavItem = { label: string; href?: string; applications?: true };
 

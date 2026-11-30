@@ -120,7 +120,7 @@ export default async function ApplicantDashboard() {
           rows={rows.map(({ role, status, rank, questionsLeft }) => ({ role, status, rank, questionsLeft }))}
         />
       )}
-      <MoreRoles roles={focus.more} title={hacker ? "Other ways to take part" : "Apply for another role"} />
+      <MoreRoles roles={focus.more} title="Apply for another role" />
     </>
   );
 
