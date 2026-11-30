@@ -14,7 +14,7 @@ const pad = (n: number) => String(n).padStart(2, '0')
 const caps = 'font-semibold uppercase leading-none tracking-[0.12em]'
 
 /**
- * The yellow "Applications close" card (Figma frame 142:655) with a mission-clock countdown to the
+ * The yellow "Hacker applications close" card (Figma frame 142:655) with a mission-clock countdown to the
  * deadline ("T– 11 : 23 : 04 : 12") in place of the design's days-left badge.
  * The clock runs on the visitor's clock, so the server (and the first paint) shows dashes for the
  * digits. Once the deadline passes the card says so and the clock goes.
@@ -41,17 +41,17 @@ export function DeadlineCountdown({ className = '' }: { className?: string }) {
   ]
   // Read out once, in days: the ticking digits are hidden from screen readers.
   const spoken = closed
-    ? `Applications closed on ${APPLICATIONS_CLOSE_DATE_LABEL}.`
+    ? `Hacker applications closed on ${APPLICATIONS_CLOSE_DATE_LABEL}.`
     : days === null || days > 0
-      ? `Applications close ${days === null ? '' : `in ${days} ${days === 1 ? 'day' : 'days'}, `}on ${APPLICATIONS_CLOSE_DATE_LABEL} at ${APPLICATIONS_CLOSE_TIME_LABEL}.`
-      : `Applications close today at ${APPLICATIONS_CLOSE_TIME_LABEL}.`
+      ? `Hacker applications close ${days === null ? '' : `in ${days} ${days === 1 ? 'day' : 'days'}, `}on ${APPLICATIONS_CLOSE_DATE_LABEL} at ${APPLICATIONS_CLOSE_TIME_LABEL}.`
+      : `Hacker applications close today at ${APPLICATIONS_CLOSE_TIME_LABEL}.`
 
   return (
     <div className={className}>
       <div className="inline-flex max-w-full flex-col items-start gap-1 rounded-xl bg-tn-yellow pt-5 pr-7 pb-[18px] pl-6 text-tn-bg shadow-[0_0_40px_rgb(252_245_184_/_0.4)]">
         <p className="sr-only">{spoken}</p>
         <div aria-hidden className="contents">
-          <p className={`${caps} text-[13px]`}>{closed ? 'Applications closed' : 'Applications close'}</p>
+          <p className={`${caps} text-[13px]`}>{closed ? 'Hacker applications closed' : 'Hacker applications close'}</p>
           <p className="font-[family-name:var(--font-righteous)] text-[clamp(2.5rem,3.9vw,3.5rem)] leading-[1.25]">
             {APPLICATIONS_CLOSE_DAY_LABEL}
           </p>
