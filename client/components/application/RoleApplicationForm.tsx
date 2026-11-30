@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { QuestionList, focusQuestion } from "@/components/application/QuestionList";
 import { useRoleDraftAutosave } from "@/components/application/useRoleDraftAutosave";
 import { PortalPage, textLink } from "@/components/portal/PortalPage";
@@ -14,7 +14,8 @@ import { encodeAnswers } from "@/lib/application/wire";
 
 // A mentor / volunteer / judge application (Figma "08 · … v2", frames 02–04): one long page with a
 // heading per group (anchor links, not a stepper, note 3). Answers save to the account as they are
-// typed (useRoleDraftAutosave): shared profile answers on the account, the rest as a draft.
+// typed (useRoleDraftAutosave): shared profile answers on the account, the rest as a draft, with a
+// copy in this browser in case a save doesn't get through.
 // Submitting checks every required question and scrolls to the first one missing (note 7). Once
 // submitted, RoleApplicationPage shows SubmittedApplication instead.
 
@@ -23,10 +24,13 @@ const SUBMIT_FAILED = "Something went wrong while submitting your application. P
 
 export default function RoleApplicationForm({
   role,
+  userId,
   initialAnswers,
   closed,
 }: {
   role: RoleType;
+  /** Keys the copy of the answers kept in this browser. */
+  userId: string;
   /** Shared profile answers, then the draft. */
   initialAnswers: Answers;
   /** After the deadline: read-only (note 8). */
@@ -36,9 +40,19 @@ export default function RoleApplicationForm({
   const router = useRouter();
   const { answers, latest, setAnswer, status: saveStatus, unsaved, flush, stop } = useRoleDraftAutosave(
     role,
+    userId,
     initialAnswers,
     !closed,
   );
+  // The sidebar lives in the portal's layout, which isn't re-read when moving between pages. Once
+  // the first save has reached the account, re-read it so this application shows there as a draft.
+  const sidebarRefreshed = useRef(false);
+  useEffect(() => {
+    if (saveStatus !== "saved" || sidebarRefreshed.current) return;
+    sidebarRefreshed.current = true;
+    router.refresh();
+  }, [saveStatus, router]);
+
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [exiting, setExiting] = useState(false);
@@ -94,7 +108,7 @@ export default function RoleApplicationForm({
   const status = closed
     ? "Applications closed"
     : saveFailed
-      ? "Couldn’t save. Retrying…"
+      ? "Saved on this device only. Retrying your account…"
       : unsaved || saveStatus === "saving"
         ? "Draft · saving…"
         : "Draft · saved automatically";

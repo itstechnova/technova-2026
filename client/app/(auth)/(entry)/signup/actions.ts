@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import { headers } from 'next/headers'
 import { confirmRedirectUrl, safeNextPath } from '@/components/auth/safeNext'
 import { SUPPORT_EMAIL } from '@/lib/application/config'
+import { SIGNUP_ROLE_KEY, applicationRoleFromPath } from '@/lib/application/focus'
 
 export type SignupState = {
   error?: string
@@ -34,7 +35,9 @@ export async function signUp(prevState: SignupState, formData: FormData): Promis
     email,
     password,
     options: {
-      data: { full_name: name },
+      // What they are signing up for (the role doors pass their form as `next`): the portal is
+      // written around it. A plain signup is a hacker's.
+      data: { full_name: name, [SIGNUP_ROLE_KEY]: applicationRoleFromPath(next) ?? 'hacker' },
       // Where the confirmation link lands after Supabase verifies it (see confirmRedirectUrl).
       ...(origin ? { emailRedirectTo: confirmRedirectUrl(origin, next) } : {}),
     },

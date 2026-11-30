@@ -1,9 +1,10 @@
 import Link from 'next/link'
-import type { CSSProperties, ReactNode } from 'react'
+import { Suspense, type CSSProperties, type ReactNode } from 'react'
 import { BrandLockup, Planet, TwinkleStar, heading } from '@/components/portal/ui'
 import { SiteFooter, contentWidth, headerRow, headerShade } from '@/components/SiteFooter'
 import { EVENT_DATES_SHORT_LABEL } from '@/lib/application/config'
 import { DeadlineCountdown } from './DeadlineCountdown'
+import { EntryDeadline } from './EntryDeadline'
 
 // The redesigned login and signup screens (Figma "06 · Login & dashboards · redesign v2", frame 142:655):
 // welcome + deadline countdown on the left, the form card on the right, the planet scene behind both,
@@ -61,7 +62,11 @@ export function LoginShell({ children }: { children: ReactNode }) {
 
           <div className={`${column} lg:col-start-2 lg:row-span-2 lg:row-start-1`}>{children}</div>
 
-          <DeadlineCountdown className={`${column} lg:mt-5`} />
+          {/* Which deadline depends on the address (see EntryDeadline), so it is known in the browser.
+              Until then an invisible card holds its place. */}
+          <Suspense fallback={<DeadlineCountdown className={`${column} invisible lg:mt-5`} />}>
+            <EntryDeadline className={`${column} lg:mt-5`} />
+          </Suspense>
         </main>
       </div>
 

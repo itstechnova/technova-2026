@@ -3,14 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Menu, X } from "lucide-react";
+import { ChevronDown, Menu, X } from "lucide-react";
 import { signOut } from "@/lib/auth/actions";
-import { APPLICATIONS, APPLICATION_ROLES, type ApplicationRole } from "@/lib/application/applicationTypes";
-import {
-  APPLICATIONS_CLOSE_DAY_LABEL,
-  ROLE_APPLICATIONS_CLOSE_DATE_LABEL,
-  ROLE_APPLICATIONS_CLOSE_TIME_LABEL,
-} from "@/lib/application/config";
+import { APPLICATIONS, type ApplicationRole, type RoleType } from "@/lib/application/applicationTypes";
+import { applicationRoleFromPath } from "@/lib/application/focus";
+import { timeLeftLabel, useTimeLeft } from "@/components/portal/TimeLeft";
 import { BrandLockup } from "@/components/portal/ui";
 
 // The applicant portal's navigation (Figma "Sidebar / hacker dashboard", 240px). From `md` up it is a
@@ -18,8 +15,10 @@ import { BrandLockup } from "@/components/portal/ui";
 // links scrolling if the window is short, and "Back to website" / "Sign out" at the bottom of the rail. On phones it is a top bar whose menu
 // button reveals the same links.
 
-// One portal for every applicant: "My applications" lists the hacker, mentor, volunteer and judge
-// applications with each one's state (Figma "08 · … v2"). Switching application is following one.
+// One portal for every applicant, but each account sees its own side of it (lib/application/focus.ts):
+// "My applications" lists what the account signed up for and anything else it has started. A
+// mentor, volunteer or judge also gets the other support roles in a collapsed "Other roles" list;
+// a hacker gets no other roles.
 
 type NavItem = { label: string; href?: string; applications?: true };
 
@@ -46,35 +45,77 @@ const navItem = "flex min-h-11 items-center py-2.5 text-base leading-[1.35] whit
 const footerLink =
   "flex min-h-10 cursor-pointer items-center text-base leading-[1.35] font-semibold text-tn-muted transition hover:text-tn-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tn-cyan";
 
-/** Both deadlines: hackers close a week before mentors, volunteers and judges. */
-function Deadline() {
+const withoutYear = (dateLabel: string) => dateLabel.replace(/, \d{4}$/, "");
+
+/** "3 days 8 hr left" until `closeAt`, then "Closed". Empty until the visitor's clock is read. */
+function Left({ closeAt, className }: { closeAt: Date; className: string }) {
+  const remaining = useTimeLeft(closeAt);
   return (
-    <div className="flex flex-col gap-1.5 leading-none">
+    <span className={`${className} tabular-nums`}>
+      {remaining === null ? "\u00a0" : remaining > 0 ? `${timeLeftLabel(remaining)} left` : "Closed"}
+    </span>
+  );
+}
+
+/**
+ * How long the account has to apply, counting down to its own deadline: Dec 4 for a hacker, Dec 11
+ * for a mentor, volunteer or judge. An account with both kinds of application sees both.
+ */
+function Deadline({ roles }: { roles: ApplicationRole[] }) {
+  const deadlines: { names: string[]; date: string; time: string; closeAt: Date }[] = [];
+  for (const role of roles) {
+    const { name, closeDateLabel, closeTimeLabel, closeAt } = APPLICATIONS[role];
+    const deadline = deadlines.find((entry) => entry.date === closeDateLabel);
+    if (deadline) deadline.names.push(name);
+    else deadlines.push({ names: [name], date: closeDateLabel, time: closeTimeLabel, closeAt });
+  }
+
+  if (deadlines.length === 1) {
+    const [{ date, time, closeAt }] = deadlines;
+    return (
+      <div className="flex flex-col gap-1.5 leading-none">
+        <p className="text-xs tracking-wide text-tn-muted uppercase">
+          {roles.length === 1 ? "Application closes" : "Applications close"}
+        </p>
+        <Left closeAt={closeAt} className="text-base font-semibold text-tn-yellow" />
+        <p className="text-sm text-tn-muted">
+          {withoutYear(date)} · {time}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2 leading-none">
       <p className="text-xs tracking-wide text-tn-muted uppercase">Applications close</p>
-      <p className="text-sm leading-[1.35] text-tn-ink">
-        <span className="font-semibold">Hackers</span> · {APPLICATIONS_CLOSE_DAY_LABEL}
-        <br />
-        <span className="font-semibold">Mentors, volunteers, judges</span> · {ROLE_APPLICATIONS_CLOSE_DATE_LABEL.replace(/, \d{4}$/, "")}
-      </p>
-      <p className="text-sm text-tn-muted">{ROLE_APPLICATIONS_CLOSE_TIME_LABEL}</p>
+      {deadlines.map(({ names, date, closeAt }) => (
+        <p key={date} className="flex flex-col gap-1 text-sm leading-[1.3] text-tn-ink">
+          <span>
+            <span className="font-semibold">{names.join(", ")}</span> · {withoutYear(date)}
+          </span>
+          <Left closeAt={closeAt} className="font-semibold text-tn-yellow" />
+        </p>
+      ))}
     </div>
   );
 }
 
 const isOn = (pathname: string, path: string) => pathname === path || pathname.startsWith(`${path}/`);
 
-/** Hacker / Mentor / Volunteer / Judge under "My applications": a dot, the name and the state. */
+/** The applications under "My applications": a dot, the name and the state. */
 function ApplicationLinks({
   applications,
   pathname,
   onNavigate,
+  id,
 }: {
   applications: SidebarApplication[];
   pathname: string;
   onNavigate: () => void;
+  id?: string;
 }) {
   return (
-    <ul className="mt-1 flex flex-col gap-1.5">
+    <ul id={id} className="mt-1 flex flex-col gap-1.5">
       {applications.map(({ role, status }) => {
         const { name, path, dotClass } = APPLICATIONS[role];
         const active = isOn(pathname, path);
@@ -102,30 +143,79 @@ function ApplicationLinks({
   );
 }
 
+/**
+ * Support roles the account hasn't applied for, behind a toggle that starts closed: there if they
+ * want to do more, out of the way if they don't.
+ */
+function OtherRoles({ roles, pathname, onNavigate }: { roles: RoleType[]; pathname: string; onNavigate: () => void }) {
+  const [open, setOpen] = useState(false);
+  if (roles.length === 0) return null;
+  return (
+    <div className="mt-1">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="portal-other-roles"
+        onClick={() => setOpen((value) => !value)}
+        className="flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 text-sm font-semibold text-tn-muted transition hover:text-tn-ink focus-visible:outline-2 focus-visible:outline-tn-cyan"
+      >
+        Other roles
+        <ChevronDown aria-hidden size={16} className={`shrink-0 transition ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <ApplicationLinks
+          id="portal-other-roles"
+          applications={roles.map((role) => ({ role, status: "not_started" }))}
+          pathname={pathname}
+          onNavigate={onNavigate}
+        />
+      )}
+    </div>
+  );
+}
+
 function NavLinks({
   applications,
+  more,
   pathname,
   onNavigate,
 }: {
   applications: SidebarApplication[];
+  more: RoleType[];
   pathname: string;
   onNavigate: () => void;
 }) {
   const onApplication = applications.some(({ role }) => isOn(pathname, APPLICATIONS[role].path));
+  const [applicationsOpen, setApplicationsOpen] = useState(true);
   return (
     <ul className="flex flex-col gap-1">
       {NAV_ITEMS.map(({ label, href, applications: showsApplications }) => {
         if (showsApplications) {
           return (
             <li key={label}>
-              <span
-                className={`${navItem} ${
-                  onApplication ? "border-l-[3px] border-tn-cyan pl-3.5 font-bold text-tn-cyan" : "font-semibold text-tn-muted"
+              {/* Open to begin with; the chevron folds the list (and "Other roles") away. */}
+              <button
+                type="button"
+                aria-expanded={applicationsOpen}
+                aria-controls="portal-applications"
+                onClick={() => setApplicationsOpen((value) => !value)}
+                className={`${navItem} w-full cursor-pointer justify-between gap-2 transition focus-visible:outline-2 focus-visible:outline-tn-cyan ${
+                  onApplication
+                    ? "border-l-[3px] border-tn-cyan pl-3.5 font-bold text-tn-cyan"
+                    : "font-semibold text-tn-muted hover:text-tn-ink"
                 }`}
               >
-                {label}
-              </span>
-              <ApplicationLinks applications={applications} pathname={pathname} onNavigate={onNavigate} />
+                {applications.length === 1 ? "My application" : label}
+                <ChevronDown
+                  aria-hidden
+                  size={18}
+                  className={`mr-2.5 shrink-0 transition ${applicationsOpen ? "rotate-180" : ""}`}
+                />
+              </button>
+              <div id="portal-applications" hidden={!applicationsOpen}>
+                <ApplicationLinks applications={applications} pathname={pathname} onNavigate={onNavigate} />
+                <OtherRoles roles={more} pathname={pathname} onNavigate={onNavigate} />
+              </div>
             </li>
           );
         }
@@ -167,16 +257,22 @@ function NavLinks({
 }
 
 export default function Sidebar({
-  applications,
+  applications = [{ role: "hacker", status: "not_started" }],
+  more = [],
 }: {
-  /** Each application's state, when known. */
+  /** The applications this account sees, the one it signed up for first. */
   applications?: SidebarApplication[];
+  /** Support roles it could also apply for, kept collapsed. */
+  more?: RoleType[];
 }) {
   const pathname = usePathname();
-  // Always all four, in the default order; known states fill in.
-  const list = APPLICATION_ROLES.map(
-    (role) => applications?.find((entry) => entry.role === role) ?? { role, status: "not_started" as const }
-  );
+  // An application they have opened but not started yet joins the list while they are on it.
+  const current = applicationRoleFromPath(pathname);
+  const list =
+    current && !applications.some(({ role }) => role === current)
+      ? [...applications, { role: current, status: "not_started" as const }]
+      : applications;
+  const rest = more.filter((role) => role !== current);
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
@@ -203,9 +299,9 @@ export default function Sidebar({
         <p className="text-xs leading-[1.35] font-semibold text-tn-cyan uppercase">
           Applicant portal
         </p>
-        <Deadline />
+        <Deadline roles={list.map(({ role }) => role)} />
         <nav aria-label="Applicant portal" className="md:min-h-0 md:overflow-y-auto">
-          <NavLinks applications={list} pathname={pathname} onNavigate={close} />
+          <NavLinks applications={list} more={rest} pathname={pathname} onNavigate={close} />
         </nav>
         {/* `md:mt-auto` takes the spare height above it, which puts these at the foot of the rail. */}
         <div className="flex flex-col md:mt-auto md:pt-1">

@@ -49,6 +49,7 @@ export async function RoleApplicationPage({
     <RoleApplicationForm
       key={role}
       role={role}
+      userId={user.id}
       initialAnswers={{
         ...accountDefaults,
         ...profile,
