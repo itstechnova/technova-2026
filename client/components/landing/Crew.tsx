@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { GetInvolvedCallout } from "@/components/get-involved/deadline";
 import { SectionHeading, wrap } from "@/components/landing/shared";
 import { heading } from "@/components/portal/ui";
 import { CREW, DEPARTMENTS, type CrewMember, type Department } from "@/lib/crew";
@@ -169,13 +170,17 @@ export function Crew() {
           aria-hidden
           tabIndex={-1}
           onClick={() => setMoonSpins((count) => count + 1)}
-          className="anim-float absolute top-16 right-[8%] z-10 hidden w-[150px] cursor-pointer select-none md:block"
+          className="anim-float absolute top-16 right-[8%] z-10 hidden w-[150px] cursor-pointer select-none md:block lg:right-[46%]"
           style={{ ...orbit(15), "--float-y": "-6%" } as CSSProperties}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img key={moonSpins} src="/images/cratered-moon.svg" alt="" draggable={false} className={moonSpins ? "moon-spin w-full" : "w-full"} />
         </button>
-        <SectionHeading title="Meet the crew" />
+        <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+          <SectionHeading title="Meet the crew" />
+          {/* Not hacking? The door to the mentor, volunteer and judge role guide. */}
+          <GetInvolvedCallout className="relative z-20 w-full max-w-[406px] shrink-0 lg:-mt-10 lg:w-[406px]" />
+        </div>
 
         <div role="group" aria-label="Show a department" className="no-scrollbar -mx-2 mt-6 flex gap-1 overflow-x-auto px-2 py-1">
           {FILTERS.map((name) => (

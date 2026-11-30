@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useId, type CSSProperties, type ReactNode } from "react";
 import { heading } from "@/components/portal/ui";
 
 // Pieces shared by the landing page's sections (Figma "05 · Public website · redesign v2").
@@ -49,30 +49,32 @@ const PLANETS = {
 
 export type PlanetKind = keyof typeof PLANETS;
 
-/** One of the drawn planets. Use each `kind` once per page: the gradient ids are per kind. */
+/** One of the drawn planets. */
 export function DrawnPlanet({ kind, className = "", style }: { kind: PlanetKind; className?: string; style?: CSSProperties }) {
   const { bands, angle } = PLANETS[kind];
+  // Per instance, so a planet can appear twice on a page (and one copy can be hidden).
+  const id = useId();
   return (
     <svg aria-hidden viewBox="0 0 200 200" style={style} className={`pointer-events-none select-none ${className}`}>
       <defs>
-        <linearGradient id={`planet-${kind}-bands`} gradientTransform={`rotate(${angle} 0.5 0.5)`}>
+        <linearGradient id={`${id}-bands`} gradientTransform={`rotate(${angle} 0.5 0.5)`}>
           {bands.map((colour, index) => (
             <stop key={index} offset={index / (bands.length - 1)} stopColor={colour} />
           ))}
         </linearGradient>
-        <radialGradient id={`planet-${kind}-shade`} cx="0.32" cy="0.28" r="0.9">
+        <radialGradient id={`${id}-shade`} cx="0.32" cy="0.28" r="0.9">
           <stop offset="0.45" stopColor="#050026" stopOpacity="0" />
           <stop offset="1" stopColor="#050026" stopOpacity="0.55" />
         </radialGradient>
-        <filter id={`planet-${kind}-grain`} x="0" y="0" width="100%" height="100%">
+        <filter id={`${id}-grain`} x="0" y="0" width="100%" height="100%">
           <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed={angle} result="noise" />
           <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.3 0.85" />
           <feComposite in2="SourceGraphic" operator="in" />
         </filter>
       </defs>
-      <circle cx="100" cy="100" r="96" fill={`url(#planet-${kind}-bands)`} />
-      <circle cx="100" cy="100" r="96" fill={`url(#planet-${kind}-shade)`} />
-      <circle cx="100" cy="100" r="96" fill="#050026" opacity="0.28" filter={`url(#planet-${kind}-grain)`} />
+      <circle cx="100" cy="100" r="96" fill={`url(#${id}-bands)`} />
+      <circle cx="100" cy="100" r="96" fill={`url(#${id}-shade)`} />
+      <circle cx="100" cy="100" r="96" fill="#050026" opacity="0.28" filter={`url(#${id}-grain)`} />
     </svg>
   );
 }

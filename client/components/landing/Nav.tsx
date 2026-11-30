@@ -1,14 +1,18 @@
 "use client";
 
 import { Menu, X } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ApplyLink } from "@/components/landing/deadline";
 import { BrandLockup } from "@/components/portal/ui";
 import { headerShade } from "@/components/SiteFooter";
+import { GET_INVOLVED_PATH } from "@/lib/roles";
 
 // The sticky navigation (Figma "Sticky navbar"): logo left, section anchors centre, Apply now on
 // the right. The link of the section on screen is highlighted. On phones the
-// anchors move into a menu. The bar slides away while the page is scrolled down and comes back on
+// anchors move into a menu. "Get involved" is a page of its own (the role guide), which shares this
+// bar: from there the anchors lead back to the landing page's sections. The bar slides away while the page is scrolled down and comes back on
 // scrolling up, or when the pointer reaches the top of the window.
 
 const SECTIONS = [
@@ -79,19 +83,43 @@ export function Nav() {
   // An open menu, or keyboard focus inside the bar, keeps it on screen.
   const hidden = useHiddenOnScrollDown() && !open;
 
-  const links = (onNavigate?: () => void) =>
-    SECTIONS.map(({ id, label }) => (
-      <li key={id}>
-        <a
-          href={`#${id}`}
-          aria-current={current === id ? "location" : undefined}
+  const pathname = usePathname();
+  const onLanding = pathname === "/";
+  const onGuide = pathname === GET_INVOLVED_PATH;
+
+  const tone = (active: boolean) => (active ? "text-tn-cyan" : "text-tn-ink/80 hover:text-tn-ink");
+  const links = (onNavigate?: () => void) => (
+    <>
+      {SECTIONS.map(({ id, label }) => (
+        <li key={id}>
+          {onLanding ? (
+            <a
+              href={`#${id}`}
+              aria-current={current === id ? "location" : undefined}
+              onClick={onNavigate}
+              className={`${anchor} ${tone(current === id)}`}
+            >
+              {label}
+            </a>
+          ) : (
+            <Link href={`/#${id}`} onClick={onNavigate} className={`${anchor} ${tone(false)}`}>
+              {label}
+            </Link>
+          )}
+        </li>
+      ))}
+      <li>
+        <Link
+          href={GET_INVOLVED_PATH}
+          aria-current={onGuide ? "page" : undefined}
           onClick={onNavigate}
-          className={`${anchor} ${current === id ? "text-tn-cyan" : "text-tn-ink/80 hover:text-tn-ink"}`}
+          className={`${anchor} whitespace-nowrap ${tone(onGuide)}`}
         >
-          {label}
-        </a>
+          Get involved
+        </Link>
       </li>
-    ));
+    </>
+  );
 
   return (
     <header

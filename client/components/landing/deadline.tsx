@@ -13,7 +13,6 @@ import {
 // visitor's clock, so the server (and the first paint) renders the "applications open" state with
 // dashes for any ticking digits.
 
-const CLOSE = APPLICATIONS_CLOSE_AT.getTime();
 /** The current time, refreshed every `ms`; null on the server and while hydrating. */
 function useNow(ms: number): number | null {
   return useSyncExternalStore(
@@ -26,11 +25,14 @@ function useNow(ms: number): number | null {
   );
 }
 
-/** True until the deadline passes (and before the visitor's clock is known). */
-function useApplicationsOpen(): boolean {
+/** True until `deadline` passes (and before the visitor's clock is known). */
+export function useBefore(deadline: Date): boolean {
   const now = useNow(30_000);
-  return now === null || now <= CLOSE;
+  return now === null || now <= deadline.getTime();
 }
+
+/** True until the hacker application deadline passes. */
+export const useApplicationsOpen = () => useBefore(APPLICATIONS_CLOSE_AT);
 
 /**
  * "Apply now": to the sign-up screen (signed-in visitors are sent on to their application from

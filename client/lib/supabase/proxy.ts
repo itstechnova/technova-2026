@@ -66,6 +66,7 @@ export async function updateSession(request: NextRequest) {
   if (
     !user &&
     pathname !== '/' &&
+    pathname !== '/get-involved' &&
     !pathname.startsWith('/login') &&
     !pathname.startsWith('/signup') &&
     !pathname.startsWith('/verify-email') &&
