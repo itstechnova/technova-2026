@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
-import { DeadlineCountdown } from "@/components/auth/DeadlineCountdown";
+import { DeadlineCountdown, type DeadlineKind } from "@/components/auth/DeadlineCountdown";
 import { Section, textLink } from "@/components/portal/PortalPage";
 import { Planet, buttonPrimary, buttonSecondary, heading } from "@/components/portal/ui";
 import { EVENT_DATES_SHORT_LABEL, SUPPORT_EMAIL } from "@/lib/application/config";
@@ -12,10 +12,22 @@ import { EVENT_START_DATE } from "@/lib/site";
 // the event are cards; everything else sits on the page under a thin rule.
 
 /** The yellow deadline card with its countdown, and the page's main action beside it. */
-export function DeadlineBlock({ action, note }: { action?: { href: string; label: string }; note: string }) {
+export function DeadlineBlock({
+  action,
+  note,
+  kind,
+  subject,
+}: {
+  action?: { href: string; label: string };
+  note: string;
+  /** Which deadline the card counts down to: hackers' (the default) or the support roles'. */
+  kind?: DeadlineKind;
+  /** What closes, on the card: "Mentor applications". */
+  subject?: string;
+}) {
   return (
     <div className="flex max-w-[820px] flex-wrap items-center gap-x-8 gap-y-5">
-      <DeadlineCountdown />
+      <DeadlineCountdown kind={kind} subject={subject} />
       <div className="flex min-w-[220px] flex-1 flex-col items-start gap-4">
         <p className="text-base leading-[1.45] text-tn-muted sm:text-lg">{note}</p>
         {action && (

@@ -1,5 +1,7 @@
 import 'server-only'
 
+import { cache } from 'react'
+
 import {
   APPLICATION_ROLES,
   ROLE_TYPES,
@@ -163,9 +165,10 @@ const SOURCES: Record<ApplicationRole, { table: string; idColumn: string; form: 
 
 /**
  * Every application's state for the portal (hacker, mentor, volunteer, judge), in the applicant's
- * order of preference: ranked submitted ones first, then drafts, then the rest.
+ * order of preference: ranked submitted ones first, then drafts, then the rest. Read once per
+ * request: the layout's sidebar and the page both ask for it.
  */
-export async function getApplicationSummaries(userId: string): Promise<ApplicationSummary[]> {
+export const getApplicationSummaries = cache(async (userId: string): Promise<ApplicationSummary[]> => {
   const supabase = await createClient()
   const [rows, drafts, profileRow] = await Promise.all([
     Promise.all(
@@ -223,7 +226,7 @@ export async function getApplicationSummaries(userId: string): Promise<Applicati
   })
 
   return rankApplications(summaries, profileRow.data?.role_preferences)
-}
+})
 
 /**
  * Submitted applications in the applicant's order of preference (saved order first, then any not

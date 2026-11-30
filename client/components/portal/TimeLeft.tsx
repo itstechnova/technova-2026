@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import { APPLICATIONS_CLOSE_AT } from "@/lib/application/config";
 
-// A one-line countdown to the application deadline for the hacker dashboard ("11 days 4 hr left").
-// The Overview page has the full clock (components/auth/DeadlineCountdown.tsx).
+// A one-line countdown to an application deadline for the applicant portal ("11 days 4 hr left"):
+// hackers' by default, or the one passed in. The Overview page has the full clock
+// (components/auth/DeadlineCountdown.tsx).
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -20,16 +21,17 @@ export function timeLeftLabel(ms: number): string {
   return minutes > 0 ? `${minutes} min` : "less than a minute";
 }
 
-/** Milliseconds until applications close (zero or less once closed); null until the page has loaded. */
-export function useTimeLeft(): number | null {
+/** Milliseconds until `closeAt` (zero or less once closed); null until the page has loaded. */
+export function useTimeLeft(closeAt: Date = APPLICATIONS_CLOSE_AT): number | null {
   const [remaining, setRemaining] = useState<number | null>(null);
+  const closeTime = closeAt.getTime();
 
   useEffect(() => {
-    const tick = () => setRemaining(APPLICATIONS_CLOSE_AT.getTime() - Date.now());
+    const tick = () => setRemaining(closeTime - Date.now());
     tick();
     const id = window.setInterval(tick, 15_000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [closeTime]);
 
   return remaining;
 }
@@ -38,8 +40,8 @@ export function useTimeLeft(): number | null {
  * Time left until applications close, e.g. "11 days 4 hr left". It runs on the visitor's clock, so
  * nothing is rendered on the server or the first paint, and nothing once the deadline has passed.
  */
-export function TimeLeft({ prefix, className }: { prefix?: string; className?: string }) {
-  const remaining = useTimeLeft();
+export function TimeLeft({ prefix, className, closeAt }: { prefix?: string; className?: string; closeAt?: Date }) {
+  const remaining = useTimeLeft(closeAt);
   if (remaining === null || remaining <= 0) return null;
   const label = timeLeftLabel(remaining);
   return <p className={className}>{prefix ? `${prefix} ${label}` : `${label} left`}</p>;

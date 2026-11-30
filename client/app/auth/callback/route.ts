@@ -2,6 +2,10 @@ import { createClient } from '@/lib/supabase/server'
 import { sendWelcomeEmail } from '@/lib/resend/send'
 import { NextRequest, NextResponse } from 'next/server'
 import { safeNextPath } from '@/components/auth/safeNext'
+import { SIGNUP_ROLE_KEY, applicationRoleFromPath } from '@/lib/application/focus'
+
+// A Google account counts as new, for recording what it signed up for, this long after creation.
+const NEW_ACCOUNT_MS = 10 * 60 * 1000
 
 // Where Supabase sends the browser back with a one-time `code`: after Google sign-in, and after a
 // new account opens the link in its confirmation email (`type=signup`, see confirmRedirectUrl).
@@ -31,6 +35,21 @@ export async function GET(request: NextRequest) {
       }
 
       const role = user?.app_metadata?.role
+
+      // A new Google account never went through the signup form, so note here what it came for
+      // (email signups record it when the account is created). Best effort.
+      if (
+        role === 'applicant' &&
+        user &&
+        user.user_metadata?.[SIGNUP_ROLE_KEY] === undefined &&
+        Date.now() - Date.parse(user.created_at) < NEW_ACCOUNT_MS
+      ) {
+        const { error: metadataError } = await supabase.auth.updateUser({
+          data: { [SIGNUP_ROLE_KEY]: applicationRoleFromPath(safeNextPath(next)) ?? 'hacker' },
+        })
+        if (metadataError) console.error('auth/callback: failed to record the signup role', metadataError)
+      }
+
       if (role === 'applicant') {
         return NextResponse.redirect(`${origin}${safeNextPath(next) ?? '/applicant/dashboard'}`)
       }
