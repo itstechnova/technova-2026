@@ -73,6 +73,13 @@ export function ApplicationsList({ rows: initialRows, rankable: canReorder }: { 
         </h2>
         {canRank && <p className="text-sm text-tn-muted">Drag to set your order of preference</p>}
       </div>
+      {rows.length > 1 && (
+        // Same outlined note as the application's "sections still to answer" reminder.
+        <p className="mt-1 rounded-[10px] border border-tn-yellow/70 px-[18px] py-3.5 text-base leading-[1.45] text-tn-ink">
+          <span className="font-semibold">You can take part in TechNova in one role.</span> You’re welcome to apply for
+          more than one. Once they’re submitted, put them in your order of preference so we know which you’d choose.
+        </p>
+      )}
       <ol className="flex flex-col">
         {rows.map((row) => {
           const { name, path, dotClass } = APPLICATIONS[row.role];
