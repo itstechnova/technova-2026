@@ -54,9 +54,6 @@ async function updateOne(
 
   if (error) {
     logSupabaseError(`review: failed to update ${table}.${column}`, error)
-    if (error.code === '42703') {
-      return { ok: false, error: 'Decisions are not available yet: the status migration has not been applied.' }
-    }
     return { ok: false, error: NOT_SAVED }
   }
   // The id column is the primary key, so this is 0 (no such row, or RLS refused) or 1.

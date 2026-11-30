@@ -3,11 +3,11 @@ import { RoleApplicationsTable } from '@/components/admin/RoleApplicationsTable'
 import { listApplications } from '@/lib/data/reviewApplications'
 
 export default async function JudgeApplicationsPage() {
-  const { rows, decisionsEnabled } = await listApplications('judge')
+  const rows = await listApplications('judge')
 
   return (
     <PageLayout section="applications" title="Judge Applications">
-      <RoleApplicationsTable role="judge" rows={rows} decisionsEnabled={decisionsEnabled} />
+      <RoleApplicationsTable role="judge" rows={rows} />
     </PageLayout>
   )
 }

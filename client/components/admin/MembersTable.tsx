@@ -9,7 +9,7 @@ import { useTableSearch } from "@/components/ui/useTableSearch";
 import { Badge } from "@/components/ui/badge";
 import { APPLICATION_ROLES, type ApplicationRole } from "@/lib/application/applicationTypes";
 import { shirtSize as shirtSizeQuestion } from "@/lib/application/forms/shared";
-import type { Member, MemberList } from "@/lib/data/members";
+import type { Member } from "@/lib/data/members";
 import { cn } from "@/lib/utils";
 
 // Everyone accepted for at least one role: one row per person, a badge per role.
@@ -122,7 +122,7 @@ function shirtTotals(members: MemberRow[]): [size: string, count: number][] {
   return [...counts].filter(([size, count]) => SHIRT_SIZES.includes(size) || count > 0);
 }
 
-export function MembersTable({ members, decisionsEnabled }: MemberList) {
+export function MembersTable({ members }: { members: Member[] }) {
   const rows = useMemo(() => members.map(toRow), [members]);
   const [roleFilter, setRoleFilter] = useState<"all" | ApplicationRole>("all");
 
@@ -191,13 +191,7 @@ export function MembersTable({ members, decisionsEnabled }: MemberList) {
           columns={COLUMNS}
           data={pagination.pageItems}
           getRowId={(m) => m.id}
-          emptyMessage={
-            !decisionsEnabled
-              ? "Members appear here once the status migration is applied and applications are accepted."
-              : rows.length === 0
-                ? "No one has been accepted yet."
-                : "No members match your search."
-          }
+          emptyMessage={rows.length === 0 ? "No one has been accepted yet." : "No members match your search."}
           className="rounded-none border-0"
         />
         <Pagination

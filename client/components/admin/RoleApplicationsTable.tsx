@@ -230,11 +230,9 @@ const COLUMNS: TableColumn<ReviewApplication>[] = [
 export function RoleApplicationsTable({
   role,
   rows,
-  decisionsEnabled,
 }: {
   role: ApplicationRole;
   rows: ReviewRow[];
-  decisionsEnabled: boolean;
 }) {
   const view = VIEWS[role];
   return (
@@ -250,7 +248,6 @@ export function RoleApplicationsTable({
       detailSections={detailSectionsFor(view.form)}
       onSaveStatus={(id, status) => setApplicationStatus(role, id, STATUS_VALUE[status])}
       onSaveScore={(id, score) => setApplicationScore(role, id, score)}
-      decisionsEnabled={decisionsEnabled}
     />
   );
 }

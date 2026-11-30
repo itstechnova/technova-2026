@@ -105,40 +105,34 @@ export function KpiCards({ stats }: { stats: DashboardStats }) {
       <Divider />
 
       <SectionHeading>Decisions</SectionHeading>
-      {stats.decisionsEnabled ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          <Appear index={0}>
-            <StatCard
-              label="Overall Acceptance Rate"
-              value={formatPercent(stats.totalAccepted, stats.totalSubmitted)}
-              sub={`${formatCount(stats.totalAccepted)} accepted`}
-              icon={<TrendingUp size={17} />}
-              iconBg="#f0fdf4"
-              iconColor="#16a34a"
-            />
-          </Appear>
-          {stats.roles.map((role, i) => {
-            const card = ROLE_CARD[role.role];
-            const { accepted, waitlisted, rejected, pending } = role.byStatus;
-            return (
-              <Appear key={role.role} index={i + 1}>
-                <StatCard
-                  label={`Accepted ${card.plural}`}
-                  value={formatCount(accepted)}
-                  sub={`${formatCount(waitlisted)} waitlisted · ${formatCount(rejected)} rejected · ${formatCount(pending)} pending`}
-                  icon={card.icon}
-                  iconBg={card.iconBg}
-                  iconColor={card.iconColor}
-                />
-              </Appear>
-            );
-          })}
-        </div>
-      ) : (
-        <p className="rounded-xl border border-dashed border-border px-5 py-4 text-sm text-muted-foreground">
-          Decision counts appear once the status migration is applied. Until then every application is pending.
-        </p>
-      )}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <Appear index={0}>
+          <StatCard
+            label="Overall Acceptance Rate"
+            value={formatPercent(stats.totalAccepted, stats.totalSubmitted)}
+            sub={`${formatCount(stats.totalAccepted)} accepted`}
+            icon={<TrendingUp size={17} />}
+            iconBg="#f0fdf4"
+            iconColor="#16a34a"
+          />
+        </Appear>
+        {stats.roles.map((role, i) => {
+          const card = ROLE_CARD[role.role];
+          const { accepted, waitlisted, rejected, pending } = role.byStatus;
+          return (
+            <Appear key={role.role} index={i + 1}>
+              <StatCard
+                label={`Accepted ${card.plural}`}
+                value={formatCount(accepted)}
+                sub={`${formatCount(waitlisted)} waitlisted · ${formatCount(rejected)} rejected · ${formatCount(pending)} pending`}
+                icon={card.icon}
+                iconBg={card.iconBg}
+                iconColor={card.iconColor}
+              />
+            </Appear>
+          );
+        })}
+      </div>
     </div>
   );
 }

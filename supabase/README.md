@@ -38,7 +38,7 @@ to run it again, or refuse because production has a version the repo doesn't.
   `pending`; nothing else changes. Recreates each applicant INSERT policy with the same conditions
   plus `status = 'pending'`. One transaction. **Run the read-only check query in its header first**
   and confirm the live INSERT policy names match; then submit a test application afterwards.
-  Until it is applied the dashboard shows every application as Pending and saving a decision fails.
+  **Applied to production on Nov 30, 2026.** The admin dashboard requires it.
 
 Apply in filename order with `supabase db push` (linked project) or by pasting each file into the
 dashboard SQL editor. Both can be re-run safely.

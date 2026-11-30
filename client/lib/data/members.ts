@@ -24,16 +24,10 @@ export type Member = {
   roles: ApplicationRole[]
 }
 
-export type MemberList = {
-  members: Member[]
-  /** Whether the `status` column exists. Until it does, nobody can be accepted. */
-  decisionsEnabled: boolean
-}
-
 const text = (value: unknown) => (typeof value === 'string' ? value : '')
 
-/** Ids of this role's accepted applications, or null when the status column doesn't exist yet. */
-async function acceptedIds(role: ApplicationRole): Promise<string[] | null> {
+/** Ids of this role's accepted applications. */
+async function acceptedIds(role: ApplicationRole): Promise<string[]> {
   const { table, idColumn } = REVIEW_SOURCES[role]
   const supabase = await createClient()
 
@@ -49,24 +43,21 @@ async function acceptedIds(role: ApplicationRole): Promise<string[] | null> {
   )
 
   if (error) {
-    if (error.code === '42703') return null
     logSupabaseError(`getMembers(${role}): failed to load accepted applications`, error)
     throw new Error('Could not load members.')
   }
   return (data ?? []).map((row) => String(row[idColumn]))
 }
 
-export async function getMembers(): Promise<MemberList> {
+export async function getMembers(): Promise<Member[]> {
   await requireRole(['admin'])
 
   const accepted = await Promise.all(APPLICATION_ROLES.map(async (role) => ({ role, ids: await acceptedIds(role) })))
-  if (accepted.some(({ ids }) => ids === null)) return { members: [], decisionsEnabled: false }
-
   const rolesById = new Map<string, ApplicationRole[]>()
   for (const { role, ids } of accepted) {
-    for (const id of ids ?? []) rolesById.set(id, [...(rolesById.get(id) ?? []), role])
+    for (const id of ids) rolesById.set(id, [...(rolesById.get(id) ?? []), role])
   }
-  if (rolesById.size === 0) return { members: [], decisionsEnabled: true }
+  if (rolesById.size === 0) return []
 
   const supabase = await createClient()
   const { data: users, error } = await fetchByIds([...rolesById.keys()], (batch) =>
@@ -100,5 +91,5 @@ export async function getMembers(): Promise<MemberList> {
   members.sort((a, b) =>
     `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`, 'en', { sensitivity: 'base' })
   )
-  return { members, decisionsEnabled: true }
+  return members
 }

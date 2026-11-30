@@ -49,56 +49,42 @@ export type ReviewRow = {
   resumeUrl: string | null
 }
 
-export type ReviewList = {
-  rows: ReviewRow[]
-  /**
-   * Whether the `status` column exists (20261130000000_application_status applied). Until it
-   * does, every application reads as pending and the dashboard does not offer decisions.
-   */
-  decisionsEnabled: boolean
-}
-
 /** How long a resume link on the dashboard stays valid. */
 const RESUME_LINK_SECONDS = 60 * 60
 
 const questionsOf = (form: Form): Question[] => form.flatMap((section) => section.questions)
 const text = (value: unknown) => (typeof value === 'string' ? value : '')
 
-export async function listApplications(role: ApplicationRole): Promise<ReviewList> {
+export async function listApplications(role: ApplicationRole): Promise<ReviewRow[]> {
   await requireRole(['admin'])
   const { form, table, idColumn } = REVIEW_SOURCES[role]
   const supabase = await createClient()
 
-  // `*` rather than a column list, so the page also loads before the status migration.
-  // Ordered by the primary key so pages don't overlap; the table sorts by date itself.
-  const [applicationResult, statusProbe] = await Promise.all([
-    fetchAllPages((from, to) =>
-      supabase
-        .from(table)
-        .select('*')
-        .order(idColumn)
-        .range(from, to)
-        .overrideTypes<DbRow[], { merge: false }>()
-    ),
-    // Reads no rows: only asks whether the column exists.
-    supabase.from(table).select('status').limit(0),
-  ])
-
-  if (applicationResult.error) {
-    logSupabaseError(`listApplications(${role}): failed to load applications`, applicationResult.error)
-    throw new Error(`Could not load ${role} applications.`)
-  }
-  if (statusProbe.error && statusProbe.error.code !== '42703') {
-    logSupabaseError(`listApplications(${role}): failed to check for the status column`, statusProbe.error)
-  }
-  const decisionsEnabled = !statusProbe.error
-
-  const applications = applicationResult.data ?? []
-  if (applications.length === 0) return { rows: [], decisionsEnabled }
-
   const questions = questionsOf(form)
   const userQuestions = questions.filter((question) => question.table === 'user')
   const ownQuestions = questions.filter((question) => question.table !== 'user')
+
+  // Only the columns the dashboard shows: the form's own questions plus the review columns.
+  const columns = new Set([idColumn, 'submitted_at', 'status', 'score', ...ownQuestions.map((q) => q.id)])
+
+  // Ordered by the primary key so pages don't overlap; the table sorts by date itself.
+  const { data: applicationRows, error: applicationError } = await fetchAllPages((from, to) =>
+    supabase
+      .from(table)
+      .select([...columns].join(','))
+      .order(idColumn)
+      .range(from, to)
+      .overrideTypes<DbRow[], { merge: false }>()
+  )
+
+  if (applicationError) {
+    logSupabaseError(`listApplications(${role}): failed to load applications`, applicationError)
+    throw new Error(`Could not load ${role} applications.`)
+  }
+
+  const applications = applicationRows ?? []
+  if (applications.length === 0) return []
+
   const ids = applications.map((row) => String(row[idColumn]))
 
   const userColumns = new Set(['user_id', 'first_name', 'last_name', 'email', ...userQuestions.map((q) => q.id)])
@@ -132,7 +118,7 @@ export async function listApplications(role: ApplicationRole): Promise<ReviewLis
     }
   }
 
-  const rows = applications.map((application): ReviewRow => {
+  return applications.map((application): ReviewRow => {
     const id = String(application[idColumn])
     const user = usersById.get(id) ?? null
     const resumePath = user?.[resume.id]
@@ -150,6 +136,4 @@ export async function listApplications(role: ApplicationRole): Promise<ReviewLis
       resumeUrl: typeof resumePath === 'string' ? (resumeUrls.get(resumePath) ?? null) : null,
     }
   })
-
-  return { rows, decisionsEnabled }
 }

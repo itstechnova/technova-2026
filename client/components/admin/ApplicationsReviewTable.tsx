@@ -51,8 +51,6 @@ interface ApplicationsReviewTableProps<T extends ReviewApplicationBase> {
   onSaveStatus: (id: string, status: AcceptanceStatus) => Promise<SaveResult>;
   /** Saves a score; null clears it. The row only changes once this succeeds. */
   onSaveScore: (id: string, score: number | null) => Promise<SaveResult>;
-  /** False until the status column exists: the decision buttons are shown disabled. */
-  decisionsEnabled: boolean;
 }
 
 function Field({ label, value, href }: { label: string; value: string; href?: string }) {
@@ -99,7 +97,6 @@ export function ApplicationsReviewTable<T extends ReviewApplicationBase>({
   detailSections,
   onSaveStatus,
   onSaveScore,
-  decisionsEnabled,
 }: ApplicationsReviewTableProps<T>) {
   const [applications, setApplications] = useState<T[]>(initialApplications);
   const { query, setQuery, results } = useTableSearch(applications, searchKeys);
@@ -400,7 +397,7 @@ export function ApplicationsReviewTable<T extends ReviewApplicationBase>({
                     <button
                       type="button"
                       onClick={() => setStatus(selectedApplication.id, "Pending")}
-                      disabled={saving || !decisionsEnabled}
+                      disabled={saving}
                       className="text-xs font-medium text-slate-500 underline-offset-2 hover:text-slate-900 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       Move back to Pending
@@ -408,11 +405,6 @@ export function ApplicationsReviewTable<T extends ReviewApplicationBase>({
                   )}
                 </div>
 
-                {!decisionsEnabled && (
-                  <p className="text-xs text-slate-500">
-                    Accept, reject and waitlist are available once the status migration is applied.
-                  </p>
-                )}
                 {saveError && (
                   <p role="alert" className="text-sm text-red-600">{saveError}</p>
                 )}
@@ -423,7 +415,7 @@ export function ApplicationsReviewTable<T extends ReviewApplicationBase>({
                       key={status}
                       type="button"
                       onClick={() => setStatus(selectedApplication.id, status)}
-                      disabled={saving || !decisionsEnabled || selectedApplication.acceptanceStatus === status}
+                      disabled={saving || selectedApplication.acceptanceStatus === status}
                       className="flex-1 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {status === "Rejected" ? "Reject" : "Waitlist"}
@@ -435,7 +427,7 @@ export function ApplicationsReviewTable<T extends ReviewApplicationBase>({
                   <button
                     type="button"
                     onClick={() => setStatus(selectedApplication.id, "Accepted")}
-                    disabled={saving || !decisionsEnabled || selectedApplication.acceptanceStatus === "Accepted"}
+                    disabled={saving || selectedApplication.acceptanceStatus === "Accepted"}
                     className="flex-1 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {acceptButtonLabel}
