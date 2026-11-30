@@ -15,7 +15,7 @@
 --   migration saves drafts by user_id alone, which is no longer unique.
 
 -- ---------------------------------------------------------------------------------------------
--- 1. public.user. Column name == question id (client/lib/application/forms/roleShared.ts).
+-- 1. public.user. Column name == question id (client/lib/application/forms/shared.ts).
 -- ---------------------------------------------------------------------------------------------
 alter table public."user"
   add column if not exists contact_email text,

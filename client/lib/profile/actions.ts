@@ -56,6 +56,7 @@ export async function saveProfile(prevState: ProfileState, formData: FormData): 
     .from('hacker_draft')
     .select('answers')
     .eq('user_id', user.id)
+    .eq('role', 'hacker')
     .maybeSingle()
   if (draft) {
     const answers = typeof draft.answers === 'object' && draft.answers !== null ? draft.answers : {}
@@ -63,6 +64,7 @@ export async function saveProfile(prevState: ProfileState, formData: FormData): 
       .from('hacker_draft')
       .update({ answers: { ...answers, ...values } })
       .eq('user_id', user.id)
+      .eq('role', 'hacker')
     if (patchError) console.error('saveProfile: failed to update the saved draft', patchError)
   } else if (draftError) {
     console.error('saveProfile: failed to load the saved draft', draftError)

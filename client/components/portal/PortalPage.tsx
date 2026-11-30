@@ -37,9 +37,18 @@ export function PageHeading({
 }
 
 /** A block separated from the one above by a thin rule, with a plain heading. No card. */
-export function Section({ title, children }: { title: string; children: ReactNode }) {
+/** A titled block. `divider={false}` drops its top line, for when its row already draws one. */
+export function Section({
+  title,
+  children,
+  divider = true,
+}: {
+  title: string;
+  children: ReactNode;
+  divider?: boolean;
+}) {
   return (
-    <section className="flex max-w-[820px] flex-col gap-4 border-t border-tn-line/70 pt-6">
+    <section className={`flex max-w-[820px] flex-col gap-4 ${divider ? "border-t border-tn-line/70 pt-6" : ""}`}>
       <h2 className="text-xl leading-[1.35] font-semibold text-tn-ink">{title}</h2>
       {children}
     </section>

@@ -1,9 +1,10 @@
 import { controlInput } from "@/components/portal/ui";
 import type { ParagraphQuestion } from "@/lib/application/types";
 
-import { wordLimitError } from "@/lib/application/validate";
+import { charLimitError, wordLimitError } from "@/lib/application/validate";
 
 import { describedBy, QuestionShell, useFieldIds } from "./QuestionShell";
+import { CharCount } from "./CharCount";
 import { WordCount } from "./WordCount";
 
 export type ParagraphFieldProps = {
@@ -16,16 +17,22 @@ export type ParagraphFieldProps = {
 
 export function ParagraphField({ question, value = "", onChange, error, disabled }: ParagraphFieldProps) {
   const ids = useFieldIds(question);
-  const hasCounter = question.maxWords !== undefined;
-  // A problem found at Submit, or else being over the word limit right now.
-  const shownError = error ?? wordLimitError(question, value) ?? undefined;
+  const counter =
+    question.maxWords !== undefined ? (
+      <WordCount id={ids.hint} text={value} max={question.maxWords} />
+    ) : question.maxChars !== undefined ? (
+      <CharCount id={ids.hint} text={value} max={question.maxChars} />
+    ) : null;
+  const hasCounter = counter !== null;
+  // A problem found at Submit, or else being over the word or character limit right now.
+  const shownError = error ?? wordLimitError(question, value) ?? charLimitError(question, value) ?? undefined;
 
   return (
     <QuestionShell
       question={question}
       ids={ids}
       error={shownError}
-      hint={hasCounter && <WordCount id={ids.hint} text={value} max={question.maxWords!} />}
+      hint={counter}
     >
       <textarea
         id={ids.control}
