@@ -192,6 +192,9 @@ function Stepper({ userId, prefill, profile, resumePath, stored, accountSavedAt 
     failed: false,
   });
   const accountSave = useRef(0);
+  // The sidebar lives in the portal's layout, which isn't re-read when moving between pages. After
+  // the first save to the account, re-read it so the application shows there as a draft.
+  const sidebarRefreshed = useRef(false);
   async function saveToAccount(step: string) {
     const attempt = ++accountSave.current;
     let result: Awaited<ReturnType<typeof saveHackerDraft>> = { ok: false };
@@ -203,6 +206,10 @@ function Stepper({ userId, prefill, profile, resumePath, stored, accountSavedAt 
     // Only the latest save decides what is shown.
     if (attempt !== accountSave.current) return;
     setAccount((previous) => (result.ok ? { savedAt: result.savedAt, failed: false } : { ...previous, failed: true }));
+    if (result.ok && !sidebarRefreshed.current) {
+      sidebarRefreshed.current = true;
+      router.refresh();
+    }
   }
 
   // The step to show: the one in the URL, else where the draft left off. Any step can be opened

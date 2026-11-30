@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { QuestionList, focusQuestion } from "@/components/application/QuestionList";
 import { useRoleDraftAutosave } from "@/components/application/useRoleDraftAutosave";
 import { PortalPage, textLink } from "@/components/portal/PortalPage";
@@ -44,6 +44,15 @@ export default function RoleApplicationForm({
     initialAnswers,
     !closed,
   );
+  // The sidebar lives in the portal's layout, which isn't re-read when moving between pages. Once
+  // the first save has reached the account, re-read it so this application shows there as a draft.
+  const sidebarRefreshed = useRef(false);
+  useEffect(() => {
+    if (saveStatus !== "saved" || sidebarRefreshed.current) return;
+    sidebarRefreshed.current = true;
+    router.refresh();
+  }, [saveStatus, router]);
+
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [exiting, setExiting] = useState(false);
