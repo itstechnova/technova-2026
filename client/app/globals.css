@@ -478,6 +478,20 @@ body {
   filter: drop-shadow(0 0 6px currentColor);
 }
 
+/* The role guide's orbits (components/get-involved/Hero.tsx): each ring dims and brightens in turn. */
+.orbit-glow {
+  animation: orbit-glow var(--dur, 9s) ease-in-out var(--delay, 0s) infinite;
+}
+
+@keyframes orbit-glow {
+  25% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
 /* The landing page's star field (components/landing/Sky.tsx): each layer of dots fades in and out
    on its own beat. */
 .sky-stars {
@@ -558,6 +572,7 @@ body {
   .rise,
   .scroll-in,
   .sky-stars,
+  .orbit-glow,
   .map-shimmer,
   .drift,
   .moon-spin,

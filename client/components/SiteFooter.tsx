@@ -1,5 +1,7 @@
+import Link from 'next/link'
 import { LogoMark, heading } from '@/components/portal/ui'
 import { SUPPORT_EMAIL } from '@/lib/application/config'
+import { GET_INVOLVED_PATH } from '@/lib/roles'
 
 // The site footer (Figma "08 · Footer / #contact", node 125:1306). Its background is a see-through
 // fade: place it over the page's artwork, not on a bare page.
@@ -50,6 +52,11 @@ export function SiteFooter() {
               </a>
             </li>
           ))}
+          <li>
+            <Link href={GET_INVOLVED_PATH} className={`${link} underline decoration-from-font underline-offset-4`}>
+              Mentor, volunteer or judge
+            </Link>
+          </li>
         </ul>
 
         <p className="leading-[1.45] text-tn-muted">Photography and filming will take place at TechNova.</p>

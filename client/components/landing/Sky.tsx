@@ -19,7 +19,7 @@ const METEORS = [
   { top: "70%", side: "right-[10%]", width: 200, seconds: 61, delay: 33 },
 ];
 
-export function Sky() {
+export function Sky({ drifters = true }: { /** Leave out the wandering planets, on a page with a planet scene of its own. */ drifters?: boolean }) {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden select-none">
       {STAR_LAYERS.map(({ image, size, dur, delay }) => (
@@ -34,7 +34,7 @@ export function Sky() {
         <ShootingStar key={top} className={`absolute opacity-70 ${side}`} style={{ top, width }} seconds={seconds} delay={delay} />
       ))}
 
-      <Drifters />
+      {drifters && <Drifters />}
     </div>
   );
 }
