@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { RoleDeadline } from "@/components/get-involved/deadline";
 import { DrawnPlanet, ShootingStar, art, place, wrap } from "@/components/landing/shared";
 import { TwinkleStar, heading } from "@/components/portal/ui";
+import { ROLE_APPLICATIONS_CLOSE_TIME_LABEL } from "@/lib/application/config";
 import { ROLES, ROLE_ACCENT, type RoleId } from "@/lib/roles";
 
 // The role guide's hero (Figma 236:464): the pitch and the deadline on the left; on the right the
@@ -122,7 +123,7 @@ export function Hero() {
           <div className="rise mt-2 flex flex-col gap-3 lg:mt-6" style={order(2)}>
             <RoleDeadline className="text-[clamp(1.75rem,1.2rem+2.2vw,2.75rem)] leading-[1.15]" />
             <p className="text-base leading-[1.4] sm:text-xl">
-              January 22–24, 2027 · University of Waterloo, PSE · all times EST
+              January 22–24, 2027 · University of Waterloo, PSE · {ROLE_APPLICATIONS_CLOSE_TIME_LABEL}
             </p>
           </div>
         </div>
