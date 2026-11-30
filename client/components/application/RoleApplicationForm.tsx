@@ -1,25 +1,25 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { QuestionList, focusQuestion } from "@/components/application/QuestionList";
+import { useRoleDraftAutosave } from "@/components/application/useRoleDraftAutosave";
 import { PortalPage, textLink } from "@/components/portal/PortalPage";
-import { buttonPrimary, buttonSecondary, heading } from "@/components/portal/ui";
+import { buttonPrimary, heading } from "@/components/portal/ui";
 import { ROLES, type RoleType } from "@/lib/application/applicationTypes";
 import { ROLE_APPLICATIONS_CLOSE_DATE_LABEL, SUPPORT_EMAIL } from "@/lib/application/config";
-import { saveRoleDraft, submitRoleApplication } from "@/lib/application/roleActions";
+import { submitRoleApplication } from "@/lib/application/roleActions";
 import type { AnswerValue, Answers } from "@/lib/application/types";
 import { encodeAnswers } from "@/lib/application/wire";
 
 // A mentor / volunteer / judge application (Figma "08 · … v2", frames 02–04): one long page with a
-// heading per group (anchor links, not a stepper, note 3). Nothing saves on its own: "Save as
-// Draft" (or "Save and exit") stores shared profile answers on the account and the rest as a
-// draft. Submitting checks every required question and scrolls to the first one missing (note 7). Once submitted, RoleApplicationPage shows SubmittedApplication instead.
+// heading per group (anchor links, not a stepper, note 3). Answers save to the account as they are
+// typed (useRoleDraftAutosave): shared profile answers on the account, the rest as a draft.
+// Submitting checks every required question and scrolls to the first one missing (note 7). Once
+// submitted, RoleApplicationPage shows SubmittedApplication instead.
 
 const PORTAL_HOME = "/applicant/dashboard";
 const SUBMIT_FAILED = "Something went wrong while submitting your application. Please try again.";
-
-type SaveState = "idle" | "saving" | "saved" | "error";
 
 export default function RoleApplicationForm({
   role,
@@ -34,40 +34,18 @@ export default function RoleApplicationForm({
 }) {
   const { form, title, intro, name } = ROLES[role];
   const router = useRouter();
-  const [answers, setAnswers] = useState<Answers>(initialAnswers);
+  const { answers, latest, setAnswer, status: saveStatus, unsaved, flush, stop } = useRoleDraftAutosave(
+    role,
+    initialAnswers,
+    !closed,
+  );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
-  const [saveState, setSaveState] = useState<SaveState>("idle");
-  const [unsaved, setUnsaved] = useState(false);
+  const [exiting, setExiting] = useState(false);
   const [submitting, startSubmit] = useTransition();
 
-  // The latest answers, and a count of edits so a save only clears "unsaved" for what it sent.
-  const latest = useRef(answers);
-  const edits = useRef(0);
-
-  /** Saves the draft. Resolves to whether it worked. */
-  const save = async () => {
-    if (closed) return false;
-    const sent = edits.current;
-    setSaveState("saving");
-    const result = await saveRoleDraft(role, encodeAnswers(latest.current));
-    setSaveState(result.ok ? "saved" : "error");
-    if (result.ok && edits.current === sent) setUnsaved(false);
-    return result.ok;
-  };
-
-  // Closing or reloading the tab with unsaved changes asks first (the browser's own prompt).
-  useEffect(() => {
-    if (!unsaved) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [unsaved]);
-
   const onChange = (id: string, value: AnswerValue) => {
-    const next = { ...latest.current, [id]: value };
-    latest.current = next;
-    setAnswers(next);
+    setAnswer(id, value);
     if (errors[id]) {
       setErrors((current) => {
         const next = { ...current };
@@ -75,12 +53,16 @@ export default function RoleApplicationForm({
         return next;
       });
     }
-    edits.current += 1;
-    setUnsaved(true);
   };
 
-  const saveAndExit = async () => {
-    if (unsaved && !(await save())) return;
+  /** Leaves for the dashboard once everything typed has been saved; stays put if it can't be. */
+  const exit = async () => {
+    if (!closed && unsaved) {
+      setExiting(true);
+      const saved = await flush();
+      setExiting(false);
+      if (!saved) return;
+    }
     router.push(PORTAL_HOME);
   };
 
@@ -95,7 +77,7 @@ export default function RoleApplicationForm({
         return;
       }
       if (result.ok) {
-        setUnsaved(false);
+        stop();
         router.push(`${ROLES[role].path}?submitted=1`);
         return;
       }
@@ -108,33 +90,31 @@ export default function RoleApplicationForm({
     });
   };
 
+  const saveFailed = saveStatus === "retrying";
   const status = closed
     ? "Applications closed"
-    : saveState === "saving"
-      ? "Saving…"
-      : saveState === "error"
-        ? "Couldn’t save. Please try again."
-        : unsaved
-          ? "Unsaved changes"
-          : saveState === "saved"
-            ? "Draft saved"
-            : "Draft";
+    : saveFailed
+      ? "Couldn’t save. Retrying…"
+      : unsaved || saveStatus === "saving"
+        ? "Draft · saving…"
+        : "Draft · saved automatically";
 
   return (
     <PortalPage>
       <div className="flex max-w-[820px] flex-wrap items-center justify-between gap-x-6 gap-y-1">
         <p className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
           <span className={`${heading} text-2xl leading-[1.25]`}>My applications</span>
-          <span aria-live="polite" className={`text-sm ${saveState === "error" ? "text-tn-error" : "text-tn-muted"}`}>
+          <span aria-live="polite" className={`text-sm ${saveFailed ? "text-tn-error" : "text-tn-muted"}`}>
             {status}
           </span>
         </p>
         <button
           type="button"
-          onClick={() => void saveAndExit()}
+          onClick={() => void exit()}
+          disabled={exiting}
           className={`${textLink} flex min-h-11 cursor-pointer items-center text-[15px] font-semibold`}
         >
-          {closed ? "Back to dashboard" : "Save and exit to dashboard"}
+          {closed ? "Back to dashboard" : exiting ? "Saving…" : "Exit to dashboard"}
         </button>
       </div>
 
@@ -195,19 +175,9 @@ export default function RoleApplicationForm({
                 {formError}
               </p>
             )}
-            <div className="flex flex-wrap items-center gap-3">
-              <button type="submit" disabled={submitting} className={buttonPrimary}>
-                {submitting ? "Submitting…" : `Submit ${name.toLowerCase()} application`}
-              </button>
-              <button
-                type="button"
-                onClick={() => void save()}
-                disabled={submitting || saveState === "saving"}
-                className={buttonSecondary}
-              >
-                {saveState === "saving" ? "Saving…" : "Save as Draft"}
-              </button>
-            </div>
+            <button type="submit" disabled={submitting} className={buttonPrimary}>
+              {submitting ? "Submitting…" : `Submit ${name.toLowerCase()} application`}
+            </button>
           </div>
         )}
       </form>
