@@ -1,27 +1,104 @@
-export type MemberRole = "Hacker" | "Mentor" | "Volunteer";
+import 'server-only'
 
-export interface Member {
-  id: string;
-  name: string;
-  email: string;
-  role: MemberRole;
-  shirtSize: string;
-  dietaryRestrictions: string;
-  initials: string;
-  avatarColor: string;
+import { APPLICATION_ROLES, type ApplicationRole } from '@/lib/application/applicationTypes'
+import { requireRole } from '@/lib/auth/dal'
+import type { DbRow } from '@/lib/data/hackerApplication'
+import { REVIEW_SOURCES } from '@/lib/data/reviewApplications'
+import { fetchAllPages, fetchByIds } from '@/lib/supabase/batch'
+import { createClient } from '@/lib/supabase/server'
+import { logSupabaseError } from '@/lib/supabase/logError'
+
+// Accepted members: everyone with at least one application whose status is 'accepted', one entry
+// per person with every role they were accepted for. Read-only. Reads with the organizer's own
+// session, so RLS decides what comes back (admins can read every row).
+
+export type Member = {
+  id: string
+  firstName: string
+  lastName: string
+  email: string
+  phone: string
+  /** As stored ("XS" … "3XL"), or "" when not given (the judge form doesn't ask). */
+  shirtSize: string
+  /** In APPLICATION_ROLES order. */
+  roles: ApplicationRole[]
 }
 
-export const MEMBERS: Member[] = [
-  { id: "1",  name: "Aisha Khan",       email: "aisha.khan@mit.edu",         role: "Hacker",     shirtSize: "S",  dietaryRestrictions: "Halal",                 initials: "AK", avatarColor: "#1e3a5f" },
-  { id: "2",  name: "Arjun Patel",      email: "arjun.patel@iitd.ac.in",     role: "Hacker",     shirtSize: "L",  dietaryRestrictions: "Vegetarian, No eggs",   initials: "AP", avatarColor: "#166534" },
-  { id: "3",  name: "Chloe Martin",     email: "c.martin@polytechnique.fr",  role: "Mentor",      shirtSize: "XS", dietaryRestrictions: "Vegan",                 initials: "CM", avatarColor: "#7c3aed" },
-  { id: "4",  name: "James Whitfield",  email: "j.whitfield@cmu.edu",        role: "Hacker",     shirtSize: "XL", dietaryRestrictions: "None",                  initials: "JW", avatarColor: "#0f766e" },
-  { id: "5",  name: "Lena Fischer",     email: "l.fischer@tum.de",           role: "Volunteer",   shirtSize: "M",  dietaryRestrictions: "Lactose intolerant",    initials: "LF", avatarColor: "#be185d" },
-  { id: "6",  name: "Nadia Osei",       email: "n.osei@waterloo.ca",         role: "Volunteer",   shirtSize: "S",  dietaryRestrictions: "None",                  initials: "NO", avatarColor: "#c2410c" },
-  { id: "7",  name: "Ravi Patel",       email: "rpatel@gatech.edu",          role: "Hacker",     shirtSize: "M",  dietaryRestrictions: "None",                  initials: "RP", avatarColor: "#3b82f6" },
-  { id: "8",  name: "Sophie Laurent",   email: "slaurent@mcgill.ca",         role: "Hacker",     shirtSize: "S",  dietaryRestrictions: "Gluten-free",           initials: "SL", avatarColor: "#06b6d4" },
-  { id: "9",  name: "Marcus Webb",      email: "m.webb@databricks.com",      role: "Mentor",      shirtSize: "L",  dietaryRestrictions: "None",                  initials: "MW", avatarColor: "#4338ca" },
-  { id: "10", name: "Priya Iyer",       email: "priya.iyer@notion.so",       role: "Mentor",      shirtSize: "M",  dietaryRestrictions: "Vegetarian",            initials: "PI", avatarColor: "#9333ea" },
-  { id: "11", name: "Diego Alvarez",    email: "d.alvarez@sfsu.edu",         role: "Volunteer",   shirtSize: "L",  dietaryRestrictions: "None",                  initials: "DA", avatarColor: "#b45309" },
-  { id: "12", name: "Xander Brooks",    email: "xbrooks@hotmail.com",        role: "Hacker",     shirtSize: "XL", dietaryRestrictions: "Nut allergy",           initials: "XB", avatarColor: "#eab308" },
-];
+export type MemberList = {
+  members: Member[]
+  /** Whether the `status` column exists. Until it does, nobody can be accepted. */
+  decisionsEnabled: boolean
+}
+
+const text = (value: unknown) => (typeof value === 'string' ? value : '')
+
+/** Ids of this role's accepted applications, or null when the status column doesn't exist yet. */
+async function acceptedIds(role: ApplicationRole): Promise<string[] | null> {
+  const { table, idColumn } = REVIEW_SOURCES[role]
+  const supabase = await createClient()
+
+  // Only the id column, and only accepted rows.
+  const { data, error } = await fetchAllPages((from, to) =>
+    supabase
+      .from(table)
+      .select(idColumn)
+      .eq('status', 'accepted')
+      .order(idColumn)
+      .range(from, to)
+      .overrideTypes<DbRow[], { merge: false }>()
+  )
+
+  if (error) {
+    if (error.code === '42703') return null
+    logSupabaseError(`getMembers(${role}): failed to load accepted applications`, error)
+    throw new Error('Could not load members.')
+  }
+  return (data ?? []).map((row) => String(row[idColumn]))
+}
+
+export async function getMembers(): Promise<MemberList> {
+  await requireRole(['admin'])
+
+  const accepted = await Promise.all(APPLICATION_ROLES.map(async (role) => ({ role, ids: await acceptedIds(role) })))
+  if (accepted.some(({ ids }) => ids === null)) return { members: [], decisionsEnabled: false }
+
+  const rolesById = new Map<string, ApplicationRole[]>()
+  for (const { role, ids } of accepted) {
+    for (const id of ids ?? []) rolesById.set(id, [...(rolesById.get(id) ?? []), role])
+  }
+  if (rolesById.size === 0) return { members: [], decisionsEnabled: true }
+
+  const supabase = await createClient()
+  const { data: users, error } = await fetchByIds([...rolesById.keys()], (batch) =>
+    supabase
+      .from('user')
+      .select('user_id, first_name, last_name, email, phone_number, shirt_size')
+      .in('user_id', batch)
+      .overrideTypes<DbRow[], { merge: false }>()
+  )
+
+  if (error) {
+    logSupabaseError('getMembers: failed to load profiles', error)
+    throw new Error('Could not load members.')
+  }
+
+  const usersById = new Map((users ?? []).map((row) => [String(row.user_id), row]))
+
+  const members = [...rolesById].map(([id, roles]): Member => {
+    const user = usersById.get(id)
+    return {
+      id,
+      firstName: text(user?.first_name),
+      lastName: text(user?.last_name),
+      email: text(user?.email),
+      phone: text(user?.phone_number),
+      shirtSize: text(user?.shirt_size),
+      roles,
+    }
+  })
+
+  members.sort((a, b) =>
+    `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`, 'en', { sensitivity: 'base' })
+  )
+  return { members, decisionsEnabled: true }
+}

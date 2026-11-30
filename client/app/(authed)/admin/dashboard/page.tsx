@@ -1,10 +1,14 @@
 import { signOut } from '@/lib/auth/actions'
-import { ApplicantsTable } from "@/components/ApplicantsTable";
+import { KpiCards } from "@/components/admin/KpiCards";
+import { AnalyticsGraph } from "@/components/admin/AnalyticsGraph";
+import { getHackerInterestCharts } from "@/lib/data/analytics";
+import { getDashboardStats } from "@/lib/data/dashboardStats";
 import { requireRole } from '@/lib/auth/dal'
 
 export default async function AdminDashboard() {
   //Second layer of defense to prevent unauthorized users from accessing the admin dashboard
   await requireRole(['admin'])
+  const [stats, charts] = await Promise.all([getDashboardStats(), getHackerInterestCharts()])
 
   return (
     <div className="min-h-screen bg-slate-50 text-foreground" >
@@ -24,8 +28,18 @@ export default async function AdminDashboard() {
           </form>
         </header>
 
-        <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <ApplicantsTable />
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <KpiCards stats={stats} />
+        </section>
+
+        <section>
+          <h2 className="mb-1 text-xl font-semibold text-slate-900">Hacker Interests</h2>
+          <p className="mb-4 text-sm text-slate-500">What hacker applicants picked on the application.</p>
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            {charts.map((chart) => (
+              <AnalyticsGraph key={chart.id} chart={chart} />
+            ))}
+          </div>
         </section>
       </div>
     </div>

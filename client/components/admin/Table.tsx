@@ -34,7 +34,8 @@ const rowVariants = {
   visible: (i: number) => ({
     opacity: 1,
     y: 0,
-    transition: { delay: i * 0.04, duration: 0.2, ease: "easeOut" as const },
+    // Only the first rows are staggered, so a full page doesn't take seconds to appear.
+    transition: { delay: Math.min(i, 10) * 0.03, duration: 0.2, ease: "easeOut" as const },
   }),
   exit: { opacity: 0, y: -4, transition: { duration: 0.15 } },
 };
