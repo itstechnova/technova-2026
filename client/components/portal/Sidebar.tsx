@@ -185,21 +185,36 @@ function NavLinks({
   onNavigate: () => void;
 }) {
   const onApplication = applications.some(({ role }) => isOn(pathname, APPLICATIONS[role].path));
+  const [applicationsOpen, setApplicationsOpen] = useState(true);
   return (
     <ul className="flex flex-col gap-1">
       {NAV_ITEMS.map(({ label, href, applications: showsApplications }) => {
         if (showsApplications) {
           return (
             <li key={label}>
-              <span
-                className={`${navItem} ${
-                  onApplication ? "border-l-[3px] border-tn-cyan pl-3.5 font-bold text-tn-cyan" : "font-semibold text-tn-muted"
+              {/* Open to begin with; the chevron folds the list (and "Other roles") away. */}
+              <button
+                type="button"
+                aria-expanded={applicationsOpen}
+                aria-controls="portal-applications"
+                onClick={() => setApplicationsOpen((value) => !value)}
+                className={`${navItem} w-full cursor-pointer justify-between gap-2 transition focus-visible:outline-2 focus-visible:outline-tn-cyan ${
+                  onApplication
+                    ? "border-l-[3px] border-tn-cyan pl-3.5 font-bold text-tn-cyan"
+                    : "font-semibold text-tn-muted hover:text-tn-ink"
                 }`}
               >
                 {applications.length === 1 ? "My application" : label}
-              </span>
-              <ApplicationLinks applications={applications} pathname={pathname} onNavigate={onNavigate} />
-              <OtherRoles roles={more} pathname={pathname} onNavigate={onNavigate} />
+                <ChevronDown
+                  aria-hidden
+                  size={18}
+                  className={`mr-2.5 shrink-0 transition ${applicationsOpen ? "rotate-180" : ""}`}
+                />
+              </button>
+              <div id="portal-applications" hidden={!applicationsOpen}>
+                <ApplicationLinks applications={applications} pathname={pathname} onNavigate={onNavigate} />
+                <OtherRoles roles={more} pathname={pathname} onNavigate={onNavigate} />
+              </div>
             </li>
           );
         }
