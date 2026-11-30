@@ -2,9 +2,11 @@
 
 import type { AnswerValue, Question } from "@/lib/application/types";
 
+import { CheckboxGridField } from "./CheckboxGridField";
 import { ConsentField } from "./ConsentField";
 import { DropdownField } from "./DropdownField";
 import { FileUploadField } from "./FileUploadField";
+import { LinkListField } from "./LinkListField";
 import { LookupField } from "./LookupField";
 import { MultiChoiceField } from "./MultiChoiceField";
 import { ParagraphField } from "./ParagraphField";
@@ -44,6 +46,10 @@ export function QuestionField({ question, value, onChange, error, disabled }: Qu
       return <MultiChoiceField question={question} value={asList(value)} {...shared} />;
     case "consent":
       return <ConsentField question={question} value={asBoolean(value)} {...shared} />;
+    case "checkbox_grid":
+      return <CheckboxGridField question={question} value={asList(value)} {...shared} />;
+    case "link_list":
+      return <LinkListField question={question} value={asList(value)} {...shared} />;
     case "file":
       return <FileUploadField question={question} value={asString(value)} {...shared} />;
     default: {

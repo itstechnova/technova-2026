@@ -2,8 +2,9 @@
 // Question ids are the database column names; see ../types.ts for the question shapes.
 
 import type { Form } from "../types";
-import { OTHER_INSTITUTION, ages, countries, programs, toOptions } from "./options";
+import { OTHER_INSTITUTION, countries, programs, toOptions } from "./options";
 import {
+  age,
   GENDER_NOT_LISTED,
   firstName,
   genderIdentity,
@@ -35,15 +36,7 @@ export const hackerForm: Form = [
           "Please provide an email address where we can reach you and send application updates.",
         required: true,
       },
-      {
-        id: "age",
-        type: "dropdown",
-        numeric: true,
-        prompt: "How old will you be as of January 22, 2027?",
-        placeholder: "Select your age",
-        required: true,
-        options: ages,
-      },
+      age,
     ],
   },
   {

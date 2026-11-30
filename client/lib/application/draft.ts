@@ -26,11 +26,13 @@ export async function saveHackerDraft(encodedAnswers: unknown, step: unknown): P
   const { error } = await supabase.from('hacker_draft').upsert(
     {
       user_id: user.id,
+      // public.hacker_draft holds every application's draft, one per role.
+      role: 'hacker',
       answers: cleaned,
       step: typeof step === 'string' && /^[a-z0-9_-]{1,64}$/i.test(step) ? step : '',
       updated_at: savedAt,
     },
-    { onConflict: 'user_id' }
+    { onConflict: 'user_id,role' }
   )
 
   if (error) {

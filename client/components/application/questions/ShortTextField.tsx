@@ -2,9 +2,10 @@ import type { HTMLAttributes, HTMLInputTypeAttribute } from "react";
 
 import { controlInput } from "@/components/portal/ui";
 import type { ShortTextQuestion } from "@/lib/application/types";
-import { wordLimitError } from "@/lib/application/validate";
+import { charLimitError, wordLimitError } from "@/lib/application/validate";
 
 import { describedBy, QuestionShell, useFieldIds } from "./QuestionShell";
+import { CharCount } from "./CharCount";
 import { WordCount } from "./WordCount";
 
 type InputKind = {
@@ -19,6 +20,8 @@ const INPUT_KINDS: Record<NonNullable<ShortTextQuestion["inputType"]>, InputKind
   email: { type: "email", inputMode: "email", autoComplete: "email" },
   tel: { type: "tel", inputMode: "tel", autoComplete: "tel" },
   number: { type: "text", inputMode: "numeric", autoComplete: "off" },
+  // "text", not "url": the browser's own check would reject "linkedin.com/in/you".
+  url: { type: "text", inputMode: "url", autoComplete: "url" },
 };
 
 const AUTOCOMPLETE_BY_ID: Record<string, string> = {
@@ -37,16 +40,22 @@ export type ShortTextFieldProps = {
 export function ShortTextField({ question, value = "", onChange, error, disabled }: ShortTextFieldProps) {
   const ids = useFieldIds(question);
   const kind = INPUT_KINDS[question.inputType ?? "text"];
-  const hasCounter = question.maxWords !== undefined;
-  // A problem found at Submit, or else being over the word limit right now.
-  const shownError = error ?? wordLimitError(question, value) ?? undefined;
+  const counter =
+    question.maxWords !== undefined ? (
+      <WordCount id={ids.hint} text={value} max={question.maxWords} />
+    ) : question.maxChars !== undefined ? (
+      <CharCount id={ids.hint} text={value} max={question.maxChars} />
+    ) : null;
+  const hasCounter = counter !== null;
+  // A problem found at Submit, or else being over the word or character limit right now.
+  const shownError = error ?? wordLimitError(question, value) ?? charLimitError(question, value) ?? undefined;
 
   return (
     <QuestionShell
       question={question}
       ids={ids}
       error={shownError}
-      hint={hasCounter && <WordCount id={ids.hint} text={value} max={question.maxWords!} />}
+      hint={counter}
     >
       <input
         id={ids.control}

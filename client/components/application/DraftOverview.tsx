@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import type { ReactNode } from "react";
 import {
   newerDraft,
   savedLabel,
@@ -9,7 +9,7 @@ import {
   type Draft,
 } from "@/components/application/useApplicationDraft";
 import { DeadlineBlock, EventCard, HelpBlock, MissionTracker } from "@/components/portal/overview";
-import { PageHeading, Section } from "@/components/portal/PortalPage";
+import { PageHeading } from "@/components/portal/PortalPage";
 import { hackerForm } from "@/lib/application/forms/hacker";
 import type { Answers, FormSection } from "@/lib/application/types";
 import { isAnswered, isVisible, stepSections, validateSection } from "@/lib/application/validate";
@@ -18,7 +18,6 @@ import { isAnswered, isVisible, stepSections, validateSection } from "@/lib/appl
 // one in this browser's localStorage, so progress is worked out in the browser.
 
 const SECTIONS = stepSections(hackerForm);
-const TOTAL = SECTIONS.length + 1; // + Review
 
 type Progress = { state: "complete" | "started" | "empty"; answered: number; of: number };
 
@@ -29,21 +28,18 @@ function progressOf(section: FormSection, answers: Answers): Progress {
   return { state: complete ? "complete" : answered > 0 ? "started" : "empty", answered, of: questions.length };
 }
 
-const marker = {
-  complete: "bg-tn-cyan/20 text-tn-cyan",
-  started: "bg-tn-yellow text-tn-bg",
-  empty: "border border-tn-muted/60",
-};
-
 export default function DraftOverview({
   userId,
   accountDraft,
   closed,
+  children,
 }: {
   userId: string;
   /** The draft saved to the applicant's account, if any. */
   accountDraft: Draft | null;
   closed: boolean;
+  /** Shown under the deadline (the portal's "Your applications" list). */
+  children?: ReactNode;
 }) {
   const local = useStoredDraft(userId);
   const now = useNow();
@@ -63,7 +59,6 @@ export default function DraftOverview({
   const draft = newerDraft(local, accountDraft);
   const answers = draft?.answers ?? {};
   const progress = SECTIONS.map((section) => progressOf(section, answers));
-  const complete = progress.filter((item) => item.state === "complete").length;
   const started = Boolean(draft) && progress.some((item) => item.state !== "empty");
 
   const note = closed
@@ -87,52 +82,9 @@ export default function DraftOverview({
         }
       />
 
-      <MissionTracker current={1} />
+      {children}
 
-      {!closed && (
-        <Section title={`My application · ${complete} of ${TOTAL} sections complete`}>
-          <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-tn-line/70">
-            <div className="h-full rounded-full bg-tn-cyan" style={{ width: `${(complete / TOTAL) * 100}%` }} />
-          </div>
-          <ol className="flex flex-col">
-            {SECTIONS.map((section, index) => {
-              const item = progress[index];
-              return (
-                <li key={section.id} className="border-b border-tn-line/60">
-                  <Link
-                    href={`/applicant/application?step=${section.id}`}
-                    className="flex min-h-12 items-center gap-3.5 py-2.5 text-base transition hover:text-tn-cyan focus-visible:outline-2 focus-visible:outline-tn-cyan"
-                  >
-                    <span aria-hidden className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${marker[item.state]}`}>
-                      {item.state === "complete" ? "✓" : ""}
-                    </span>
-                    <span className="min-w-0 flex-1 font-semibold">
-                      {index + 1}. {section.shortTitle ?? section.title}
-                    </span>
-                    <span className={`shrink-0 text-sm ${item.state === "started" ? "text-tn-yellow" : "text-tn-muted"}`}>
-                      {item.state === "complete"
-                        ? "Complete"
-                        : item.state === "started"
-                          ? `In progress · ${item.answered} of ${item.of} answered`
-                          : "Not started"}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-            <li>
-              <Link
-                href="/applicant/application?step=review"
-                className="flex min-h-12 items-center gap-3.5 py-2.5 text-base transition hover:text-tn-cyan focus-visible:outline-2 focus-visible:outline-tn-cyan"
-              >
-                <span aria-hidden className={`size-6 shrink-0 rounded-full ${marker.empty}`} />
-                <span className="min-w-0 flex-1 font-semibold">{TOTAL}. Review</span>
-                <span className="shrink-0 text-sm text-tn-muted">Check your answers and submit</span>
-              </Link>
-            </li>
-          </ol>
-        </Section>
-      )}
+      <MissionTracker current={1} />
 
       <EventCard />
       <HelpBlock />

@@ -5,8 +5,8 @@ import type { AnswerValue, Answers } from '@/lib/application/types'
 import { requireRole } from '@/lib/auth/dal'
 import { createClient } from '@/lib/supabase/server'
 
-// The unfinished application saved to the applicant's account (public.hacker_draft): one jsonb row
-// per user, written when they switch sections or save and exit, deleted when they submit.
+// The unfinished application saved to the applicant's account (public.hacker_draft, role 'hacker'):
+// one jsonb row per user, written when they switch sections or save and exit, deleted when they submit.
 
 export type SavedDraft = {
   answers: Answers
@@ -54,6 +54,7 @@ export async function getMyHackerDraft(): Promise<SavedDraft | null> {
     .from('hacker_draft')
     .select('answers, step, updated_at')
     .eq('user_id', user.id)
+    .eq('role', 'hacker')
     .maybeSingle()
 
   if (error) {

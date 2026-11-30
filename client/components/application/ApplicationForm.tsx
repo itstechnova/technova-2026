@@ -343,7 +343,7 @@ function Stepper({ userId, prefill, profile, resumePath, stored, accountSavedAt 
         <div className="flex max-w-[988px] flex-col gap-3.5">
           <div className="flex flex-wrap items-center justify-between gap-x-6">
             <p className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
-              <span className={`${heading} text-2xl leading-[1.25]`}>My application</span>
+              <span className={`${heading} text-2xl leading-[1.25]`}>Hacker application</span>
               <span className="text-sm text-tn-muted">Draft · {saveStatus}</span>
             </p>
             <button
