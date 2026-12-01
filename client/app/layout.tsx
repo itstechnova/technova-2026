@@ -12,6 +12,7 @@ import {
   SITE_TITLE,
   SITE_URL,
 } from "@/lib/site";
+import { CREW } from "@/lib/crew";
 
 const righteous = Righteous({
   weight: "400",
@@ -89,6 +90,13 @@ const jsonLd = {
         addressRegion: "ON",
         addressCountry: "CA",
       },
+      // Organizers who shared their full name and a link (lib/crew.ts).
+      member: CREW.filter((person) => person.fullName).map((person) => ({
+        "@type": "Person",
+        name: person.fullName,
+        jobTitle: person.role,
+        ...(person.link ? { sameAs: person.link } : {}),
+      })),
     },
     {
       "@type": "WebSite",

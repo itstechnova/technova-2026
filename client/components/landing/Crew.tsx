@@ -53,7 +53,7 @@ function Member({ member, index, hidden }: { member: CrewMember; index: number; 
       <figure className="flex flex-col items-center gap-3">
         {/* Always shown where there is no hover (touch screens); otherwise on hover or focus. */}
         <figcaption className="flex flex-col items-center gap-1 text-center opacity-0 transition-opacity duration-200 group-hover/member:opacity-100 group-focus-within/strip:opacity-100 [@media(hover:none)]:opacity-100">
-          <span className={`${heading} text-xl leading-none`}>{member.name}</span>
+          <span className={`${heading} text-xl leading-none`}>{member.fullName ?? member.name}</span>
           <span className="text-sm leading-[1.2] text-tn-muted">{member.role}</span>
         </figcaption>
         {/* Floating in low gravity: a slow bob and a slight sway (`.anim-float`). */}
@@ -64,7 +64,7 @@ function Member({ member, index, hidden }: { member: CrewMember; index: number; 
               href={member.link}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={`${member.name}, ${member.role} (opens in a new tab)`}
+              aria-label={`${member.fullName ?? member.name}, ${member.role} (opens in a new tab)`}
               tabIndex={hidden ? -1 : undefined}
               draggable={false}
               className="block cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tn-cyan"
