@@ -9,7 +9,8 @@ import { CREW, DEPARTMENTS, type CrewMember, type Department } from "@/lib/crew"
 // Figma "Team / continuous crew strip": the organizing team on the moon, each bobbing gently. With
 // the whole crew showing, the strip drifts slowly and loops; hovering it (or focusing it) pauses the
 // drift and shows each person's name and role, and it can be dragged, swiped or scrolled. A
-// department tab shows just that team, centred. Nobody is a link yet.
+// department tab shows just that team, centred. A person who shared a link (`link` in lib/crew.ts)
+// is a link: their character opens it in a new tab.
 
 type Filter = "All crew" | Department;
 const FILTERS: Filter[] = ["All crew", ...DEPARTMENTS];
@@ -20,6 +21,8 @@ const PIXELS_PER_SECOND = 88;
 const STAGGER = [24, 0, 32, 12, 40, 8];
 // Characters are drawn 250px tall (their files are 395px tall, for sharp screens).
 const SCALE = 250 / 395;
+// How far, in pixels, a mouse press has to travel before it counts as dragging the strip.
+const DRAG_THRESHOLD = 5;
 
 /** Each person bobs up and down at their own pace, out of step with their neighbours. */
 function bob(index: number): CSSProperties {
@@ -32,7 +35,19 @@ function bob(index: number): CSSProperties {
   } as CSSProperties;
 }
 
-function Member({ member, index }: { member: CrewMember; index: number }) {
+function Member({ member, index, hidden }: { member: CrewMember; index: number; hidden: boolean }) {
+  const character = (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={`/images/crew/${member.slug}.webp`}
+      alt=""
+      width={Math.round(member.width * SCALE)}
+      height={Math.round(member.height * SCALE)}
+      loading="lazy"
+      draggable={false}
+      className="max-w-none transition-transform duration-300 select-none group-hover/member:-translate-y-1.5"
+    />
+  );
   return (
     <li className="group/member flex w-[168px] shrink-0 flex-col items-center justify-end sm:w-[188px]" style={{ paddingBottom: 40 - STAGGER[index % STAGGER.length] }}>
       <figure className="flex flex-col items-center gap-3">
@@ -43,16 +58,22 @@ function Member({ member, index }: { member: CrewMember; index: number }) {
         </figcaption>
         {/* Floating in low gravity: a slow bob and a slight sway (`.anim-float`). */}
         <div className="anim-float origin-bottom" style={bob(index)}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={`/images/crew/${member.slug}.webp`}
-            alt=""
-            width={Math.round(member.width * SCALE)}
-            height={Math.round(member.height * SCALE)}
-            loading="lazy"
-            draggable={false}
-            className="max-w-none transition-transform duration-300 select-none group-hover/member:-translate-y-1.5"
-          />
+          {member.link ? (
+            // The looping strip's second copy is hidden from assistive tech, so its links leave the tab order.
+            <a
+              href={member.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${member.name}, ${member.role} (opens in a new tab)`}
+              tabIndex={hidden ? -1 : undefined}
+              draggable={false}
+              className="block cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tn-cyan"
+            >
+              {character}
+            </a>
+          ) : (
+            character
+          )}
         </div>
       </figure>
     </li>
@@ -62,7 +83,9 @@ function Member({ member, index }: { member: CrewMember; index: number }) {
 function Strip({ people, loops }: { people: CrewMember[]; loops: boolean }) {
   const scroller = useRef<HTMLDivElement>(null);
   const paused = useRef(false);
-  const drag = useRef<{ x: number; left: number } | null>(null);
+  const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null);
+  // Set once a press turns into a drag, so letting go over someone doesn't open their link.
+  const dragged = useRef(false);
   // The whole crew is doubled so the strip can loop; one department stands still, centred.
 
   useEffect(() => {
@@ -103,19 +126,26 @@ function Strip({ people, loops }: { people: CrewMember[]; loops: boolean }) {
   function startDrag(event: PointerEvent<HTMLDivElement>) {
     // Touch already scrolls the strip natively.
     if (event.pointerType !== "mouse" || !scroller.current) return;
-    drag.current = { x: event.clientX, left: scroller.current.scrollLeft };
-    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = { x: event.clientX, left: scroller.current.scrollLeft, moved: false };
+    dragged.current = false;
   }
 
   function moveDrag(event: PointerEvent<HTMLDivElement>) {
     if (!drag.current || !scroller.current) return;
+    if (!drag.current.moved) {
+      // A press that barely moves is a click (on a person's link, say), not a drag.
+      if (Math.abs(event.clientX - drag.current.x) < DRAG_THRESHOLD) return;
+      drag.current.moved = true;
+      dragged.current = true;
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
     scroller.current.scrollLeft = drag.current.left - (event.clientX - drag.current.x);
   }
 
   const list = (hidden: boolean) => (
     <ul aria-hidden={hidden || undefined} className={`flex shrink-0 ${loops ? "" : "mx-auto px-5"}`}>
       {people.map((member, index) => (
-        <Member key={member.slug} member={member} index={index} />
+        <Member key={member.slug} member={member} index={index} hidden={hidden} />
       ))}
     </ul>
   );
@@ -137,6 +167,12 @@ function Strip({ people, loops }: { people: CrewMember[]; loops: boolean }) {
       onPointerDown={startDrag}
       onPointerMove={moveDrag}
       onPointerUp={() => (drag.current = null)}
+      onClickCapture={(event) => {
+        if (!dragged.current) return;
+        dragged.current = false;
+        event.preventDefault();
+        event.stopPropagation();
+      }}
       className={`group/strip no-scrollbar flex h-[400px] cursor-grab touch-pan-x items-end overflow-x-auto outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tn-cyan active:cursor-grabbing`}
     >
       {list(false)}
