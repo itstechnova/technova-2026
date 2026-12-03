@@ -30,11 +30,7 @@ export default async function ProfilePage() {
 
   return (
     <PortalPage>
-      <PageHeading title="Profile & settings">
-        Keep your details up to date. Your name, pronouns, phone number, t-shirt size and resume are the same
-        ones used on your application, so a change here shows there too. Dietary restrictions are only asked
-        here.
-      </PageHeading>
+      <PageHeading title="Profile & settings">Keep your details up to date.</PageHeading>
       <ProfileForm
         userId={user.id}
         initial={initial}
