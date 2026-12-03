@@ -1,5 +1,14 @@
-import { firstName, lastName, phoneNumber, pronouns, shirtSize } from '@/lib/application/forms/shared'
-import { isPhoneNumber } from '@/lib/application/validate'
+import {
+  DIETARY_NONE,
+  dietaryRestrictions,
+  firstName,
+  lastName,
+  phoneNumber,
+  pronouns,
+  shirtSize,
+} from '@/lib/application/forms/shared'
+import { OTHER_PREFIX } from '@/lib/application/types'
+import { isOtherValue, isPhoneNumber, otherText } from '@/lib/application/validate'
 
 // Profile & settings: the details kept on the hacker's own public.user row. They are the same
 // columns the application's "About you" questions write to.
@@ -14,7 +23,9 @@ export type ProfileValues = Record<ProfileField, string>
 
 export type ProfileState = {
   values: ProfileValues
-  errors?: Partial<Record<ProfileField, string>>
+  /** Dietary restrictions as stored: option values, with any "Other: …" entry last. */
+  dietary: string[]
+  errors?: Partial<Record<ProfileField | 'dietary_restrictions', string>>
   /** A problem that isn't about one field. */
   error?: string
   saved?: boolean
@@ -49,4 +60,25 @@ export function profileColumns(answers: Record<string, unknown>): Partial<Record
     if (validProfileValue(id, trimmed)) row[id] = trimmed || null
   }
   return row
+}
+
+const DIETARY_OPTIONS = dietaryRestrictions.options.map((option) => option.value)
+const DIETARY_OTHER_MAX_LENGTH = 200
+
+/**
+ * Dietary restrictions as they are stored, from untrusted input: known options in list order, then
+ * at most one "Other: …" entry. "None" stands alone, so it is dropped when anything else is picked.
+ * Returns an error message instead when the answer can't be stored.
+ */
+export function parseDietary(input: unknown): { value: string[] } | { error: string } {
+  const entries = Array.isArray(input) ? input.filter((entry): entry is string => typeof entry === 'string') : []
+  const options = DIETARY_OPTIONS.filter((option) => entries.includes(option))
+  const others = entries.filter((entry) => !DIETARY_OPTIONS.includes(entry) && isOtherValue(entry))
+  const other = others.map(otherText).find((text) => text !== '')
+  if (others.length > 0 && other === undefined) return { error: 'Tell us what “Other” is, or untick it.' }
+  if (other !== undefined && other.length > DIETARY_OTHER_MAX_LENGTH) return { error: 'That’s too long.' }
+
+  const value = [...options, ...(other === undefined ? [] : [OTHER_PREFIX + other])]
+  if (value.length === 0) return { error: 'Choose what applies to you, or None.' }
+  return { value: value.length > 1 ? value.filter((entry) => entry !== DIETARY_NONE) : value }
 }
