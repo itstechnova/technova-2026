@@ -8,6 +8,7 @@ import {
   useStoredDraft,
   type Draft,
 } from "@/components/application/useApplicationDraft";
+import { useHackerDeadline } from "@/components/application/useHackerDeadline";
 import { DeadlineBlock, EventCard, HelpBlock, MissionTracker } from "@/components/portal/overview";
 import { PageHeading } from "@/components/portal/PortalPage";
 import { hackerForm } from "@/lib/application/forms/hacker";
@@ -43,6 +44,7 @@ export default function DraftOverview({
 }) {
   const local = useStoredDraft(userId);
   const now = useNow();
+  const deadline = useHackerDeadline();
 
   // Not known on the server or during hydration.
   if (local === undefined) {
@@ -61,11 +63,16 @@ export default function DraftOverview({
   const progress = SECTIONS.map((section) => progressOf(section, answers));
   const started = Boolean(draft) && progress.some((item) => item.state !== "empty");
 
-  const note = closed
+  const status = closed
     ? "The deadline to apply has passed, so new applications can no longer be submitted."
     : started && draft
       ? `Your draft is saved (${savedLabel(draft.savedAt, now).toLowerCase()}). It has not been submitted.`
       : "You haven’t started yet. Your answers are saved as you go, so you can finish later.";
+  // Once the first deadline has passed, the extension leads the note.
+  const note =
+    !closed && deadline?.extended
+      ? `We’ve extended hacker applications by 48 hours: submit by ${deadline.weekdayLabel}, ${deadline.dayLabel} at ${deadline.timeLabel}. ${status}`
+      : status;
 
   return (
     <>

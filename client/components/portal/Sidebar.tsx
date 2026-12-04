@@ -7,6 +7,7 @@ import { ChevronDown, Menu, X } from "lucide-react";
 import { signOut } from "@/lib/auth/actions";
 import { APPLICATIONS, type ApplicationRole, type RoleType } from "@/lib/application/applicationTypes";
 import { applicationRoleFromPath } from "@/lib/application/focus";
+import { useHackerDeadline } from "@/components/application/useHackerDeadline";
 import { timeLeftLabel, useTimeLeft } from "@/components/portal/TimeLeft";
 import { BrandLockup } from "@/components/portal/ui";
 
@@ -58,29 +59,40 @@ function Left({ closeAt, className }: { closeAt: Date; className: string }) {
 }
 
 /**
- * How long the account has to apply, counting down to its own deadline: Dec 4 for a hacker, Dec 11
- * for a mentor, volunteer or judge. An account with both kinds of application sees both.
+ * How long the account has to apply, counting down to its own deadline: Dec 11 for a mentor,
+ * volunteer or judge; for a hacker Dec 4 until it passes, then the extended Dec 6. An account with
+ * both kinds of application sees both.
  */
 function Deadline({ roles }: { roles: ApplicationRole[] }) {
-  const deadlines: { names: string[]; date: string; time: string; closeAt: Date }[] = [];
+  // Null until the visitor's clock is read: the hacker's date is left blank until then.
+  const hackers = useHackerDeadline();
+  const hackerLeft = useTimeLeft(hackers?.closeAt);
+  const deadlines: { names: string[]; date: string | null; time: string; closeAt: Date; extended: boolean }[] = [];
   for (const role of roles) {
     const { name, closeDateLabel, closeTimeLabel, closeAt } = APPLICATIONS[role];
-    const deadline = deadlines.find((entry) => entry.date === closeDateLabel);
+    const shown =
+      role === "hacker"
+        ? { date: hackers?.dateLabel ?? null, closeAt: hackers?.closeAt ?? closeAt, extended: hackers?.extended ?? false }
+        : { date: closeDateLabel, closeAt, extended: false };
+    const deadline = deadlines.find((entry) => entry.closeAt.getTime() === shown.closeAt.getTime());
     if (deadline) deadline.names.push(name);
-    else deadlines.push({ names: [name], date: closeDateLabel, time: closeTimeLabel, closeAt });
+    else deadlines.push({ names: [name], time: closeTimeLabel, ...shown });
   }
 
   if (deadlines.length === 1) {
-    const [{ date, time, closeAt }] = deadlines;
+    const [{ date, time, closeAt, extended }] = deadlines;
     return (
-      <div className="flex flex-col gap-1.5 leading-none">
+      <div className="flex flex-col items-start gap-1.5 leading-none">
         <p className="text-xs tracking-wide text-tn-muted uppercase">
           {roles.length === 1 ? "Application closes" : "Applications close"}
         </p>
         <Left closeAt={closeAt} className="text-base font-semibold text-tn-yellow" />
-        <p className="text-sm text-tn-muted">
-          {withoutYear(date)} · {time}
-        </p>
+        <p className="text-sm text-tn-muted">{date ? `${withoutYear(date)} · ${time}` : "\u00a0"}</p>
+        {extended && hackerLeft !== null && hackerLeft > 0 && (
+          <p className="mt-1 rounded border border-tn-yellow px-1.5 pt-[5px] pb-[3px] text-[11px] font-bold tracking-[0.12em] text-tn-yellow uppercase">
+            Extended 48 hrs
+          </p>
+        )}
       </div>
     );
   }
@@ -88,10 +100,12 @@ function Deadline({ roles }: { roles: ApplicationRole[] }) {
   return (
     <div className="flex flex-col gap-2 leading-none">
       <p className="text-xs tracking-wide text-tn-muted uppercase">Applications close</p>
-      {deadlines.map(({ names, date, closeAt }) => (
-        <p key={date} className="flex flex-col gap-1 text-sm leading-[1.3] text-tn-ink">
+      {deadlines.map(({ names, date, closeAt, extended }) => (
+        <p key={closeAt.getTime()} className="flex flex-col gap-1 text-sm leading-[1.3] text-tn-ink">
           <span>
-            <span className="font-semibold">{names.join(", ")}</span> · {withoutYear(date)}
+            <span className="font-semibold">{names.join(", ")}</span>
+            {date ? ` · ${withoutYear(date)}` : ""}
+            {extended ? " (extended)" : ""}
           </span>
           <Left closeAt={closeAt} className="font-semibold text-tn-yellow" />
         </p>

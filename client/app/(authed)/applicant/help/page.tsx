@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { PageHeading, PortalPage, Section, textLink } from "@/components/portal/PortalPage";
 import { APPLICATIONS } from "@/lib/application/applicationTypes";
 import {
-  APPLICATIONS_CLOSE_DATE_LABEL,
-  APPLICATIONS_CLOSE_TIME_LABEL,
+  hackerDeadline as hackerDeadlineNow,
   ROLE_APPLICATIONS_CLOSE_DATE_LABEL,
   ROLE_APPLICATIONS_CLOSE_TIME_LABEL,
   SUPPORT_EMAIL,
@@ -23,7 +22,8 @@ const ROLLING = "Applications are reviewed on a rolling basis, so applying early
 
 /** The common questions for this account: hackers' answers only for hackers, each role its own deadline. */
 function questionsFor({ hacker, roles }: { hacker: boolean; roles: string[] }) {
-  const hackerDeadline = `${APPLICATIONS_CLOSE_DATE_LABEL} at ${APPLICATIONS_CLOSE_TIME_LABEL}`;
+  const { dateLabel, timeLabel, extended } = hackerDeadlineNow();
+  const hackerDeadline = `${dateLabel} at ${timeLabel}${extended ? " (extended by 48 hours)" : ""}`;
   const roleDeadline = `${ROLE_APPLICATIONS_CLOSE_DATE_LABEL} at ${ROLE_APPLICATIONS_CLOSE_TIME_LABEL}`;
   const deadline =
     hacker && roles.length > 0

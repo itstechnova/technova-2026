@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
+import { useHackerDeadline } from "@/components/application/useHackerDeadline";
 import { DeadlineCountdown, type DeadlineKind } from "@/components/auth/DeadlineCountdown";
 import { Section, textLink } from "@/components/portal/PortalPage";
 import { Planet, buttonPrimary, buttonSecondary, heading } from "@/components/portal/ui";
@@ -40,10 +41,12 @@ export function DeadlineBlock({
   );
 }
 
-const MISSION = [
+/** Hackers' steps, around the day their applications close. */
+const hackerMission = (closeDay: string | null): MissionStep[] => [
   { name: "Create account", note: "Done" },
-  { name: "Apply", note: "By Dec 4" },
-  { name: "Review", note: "After Dec 4" },
+  // The day isn't known until the visitor's clock is read.
+  { name: "Apply", note: closeDay ? `By ${closeDay}` : "\u00a0" },
+  { name: "Review", note: closeDay ? `After ${closeDay}` : "\u00a0" },
   { name: "Decision", note: "By email" },
   { name: "RSVP", note: "Confirm your place" },
   { name: "Hack", note: EVENT_DATES_SHORT_LABEL },
@@ -57,13 +60,15 @@ export type MissionStep = { name: string; note: string };
  */
 export function MissionTracker({
   current,
-  steps = MISSION,
+  steps: ownSteps,
   title = "Your mission",
 }: {
   current: number;
   steps?: MissionStep[];
   title?: string;
 }) {
+  const deadline = useHackerDeadline();
+  const steps = ownSteps ?? hackerMission(deadline?.dayLabel ?? null);
   return (
     <Section title={title}>
       <ol className={`grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 ${steps.length === 5 ? "lg:grid-cols-5" : "lg:grid-cols-6"}`}>

@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useHackerDeadline } from "@/components/application/useHackerDeadline";
 import { useApplicationsOpen, useBefore } from "@/components/landing/deadline";
 import { buttonPrimary, buttonSecondary, heading } from "@/components/portal/ui";
 import {
-  APPLICATIONS_CLOSE_DAY_LABEL,
   ROLE_APPLICATIONS_CLOSE_AT,
   ROLE_APPLICATIONS_CLOSE_DATE_LABEL,
   ROLE_APPLICATIONS_CLOSE_LONG_LABEL,
@@ -41,10 +41,17 @@ export function RoleApplyLink({ role }: { role: Role }) {
 /** The other door: hacking instead. The button goes once hacker applications have closed. */
 export function HackerDoor() {
   const open = useApplicationsOpen();
+  const deadline = useHackerDeadline();
+  // The day isn't known until the visitor's clock is read.
+  const closes = !deadline
+    ? "Hacker applications are open."
+    : deadline.extended
+      ? `Hacker applications are extended until ${deadline.dayLabel}.`
+      : `Hacker applications close ${deadline.dayLabel}.`;
   return (
     <div className="flex flex-col items-start gap-5 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
       <p className="text-lg leading-[1.4] text-pretty sm:text-xl">
-        Rather hack? {open ? `Hacker applications close ${APPLICATIONS_CLOSE_DAY_LABEL}.` : "Hacker applications have closed."}
+        Rather hack? {open ? closes : "Hacker applications have closed."}
       </p>
       {open && (
         <Link href="/signup" className={`${buttonSecondary} shrink-0`}>
