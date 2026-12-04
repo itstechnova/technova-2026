@@ -71,7 +71,7 @@ export default function DraftOverview({
   // Once the first deadline has passed, the extension leads the note.
   const note =
     !closed && deadline?.extended
-      ? `We’ve extended hacker applications by 48 hours: submit by ${deadline.weekdayLabel}, ${deadline.dayLabel} at ${deadline.timeLabel}. ${status}`
+      ? `We’ve extended hacker applications: submit by ${deadline.weekdayLabel}, ${deadline.dayLabel} at ${deadline.timeLabel}. ${status}`
       : status;
 
   return (

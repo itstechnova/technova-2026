@@ -22,8 +22,8 @@ const ROLLING = "Applications are reviewed on a rolling basis, so applying early
 
 /** The common questions for this account: hackers' answers only for hackers, each role its own deadline. */
 function questionsFor({ hacker, roles }: { hacker: boolean; roles: string[] }) {
-  const { dateLabel, timeLabel, extended } = hackerDeadlineNow();
-  const hackerDeadline = `${dateLabel} at ${timeLabel}${extended ? " (extended by 48 hours)" : ""}`;
+  const { dateLabel, timeLabel, extended, previousDayLabel } = hackerDeadlineNow();
+  const hackerDeadline = `${dateLabel} at ${timeLabel}${extended ? ` (extended from ${previousDayLabel})` : ""}`;
   const roleDeadline = `${ROLE_APPLICATIONS_CLOSE_DATE_LABEL} at ${ROLE_APPLICATIONS_CLOSE_TIME_LABEL}`;
   const deadline =
     hacker && roles.length > 0
