@@ -90,7 +90,7 @@ function Deadline({ roles }: { roles: ApplicationRole[] }) {
         <p className="text-sm text-tn-muted">{date ? `${withoutYear(date)} · ${time}` : "\u00a0"}</p>
         {extended && hackerLeft !== null && hackerLeft > 0 && (
           <p className="mt-1 rounded border border-tn-yellow px-1.5 pt-[5px] pb-[3px] text-[11px] font-bold tracking-[0.12em] text-tn-yellow uppercase">
-            Extended 48 hrs
+            Extended
           </p>
         )}
       </div>
