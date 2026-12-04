@@ -9,11 +9,11 @@ import { volunteerForm } from "./forms/volunteer";
 import type { Form } from "./types";
 import {
   APPLICATIONS_CLOSE_AT,
-  APPLICATIONS_CLOSE_DATE_LABEL,
   APPLICATIONS_CLOSE_TIME_LABEL,
   ROLE_APPLICATIONS_CLOSE_AT,
   ROLE_APPLICATIONS_CLOSE_DATE_LABEL,
   ROLE_APPLICATIONS_CLOSE_TIME_LABEL,
+  hackerDeadline,
 } from "./config";
 
 export type RoleType = "mentor" | "volunteer" | "judge";
@@ -106,8 +106,10 @@ export const APPLICATIONS: Record<ApplicationRole, ApplicationInfo> = {
     name: "Hacker",
     path: "/applicant/application",
     dotClass: "bg-tn-yellow",
+    // When hacker applications really close. The sidebar shows the first deadline until it passes
+    // (components/application/useHackerDeadline.ts).
     closeAt: APPLICATIONS_CLOSE_AT,
-    closeDateLabel: APPLICATIONS_CLOSE_DATE_LABEL,
+    closeDateLabel: hackerDeadline(APPLICATIONS_CLOSE_AT).dateLabel,
     closeTimeLabel: APPLICATIONS_CLOSE_TIME_LABEL,
   },
   ...(Object.fromEntries(

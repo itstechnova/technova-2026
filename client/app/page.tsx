@@ -6,6 +6,7 @@ import { Experience } from "@/components/landing/Experience";
 import { Faq } from "@/components/landing/Faq";
 import { Hero } from "@/components/landing/Hero";
 import { MlhBadge } from "@/components/landing/MlhBadge";
+import { ExtensionBanner } from "@/components/landing/deadline";
 import { Nav } from "@/components/landing/Nav";
 import { Sky } from "@/components/landing/Sky";
 import { Sponsors } from "@/components/landing/Sponsors";
@@ -40,6 +41,9 @@ function Horizon() {
 
 export default function Home() {
   return (
+    <>
+    {/* Above the page, so the navigation and the MLH badge keep their places under it. */}
+    <ExtensionBanner />
     <div className="relative isolate text-tn-ink">
       <SpaceBackdrop />
       <Glows />
@@ -61,5 +65,6 @@ export default function Home() {
         </div>
       </main>
     </div>
+    </>
   );
 }

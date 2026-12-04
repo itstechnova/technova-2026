@@ -3,6 +3,7 @@ import { Hero } from "@/components/get-involved/Hero";
 import { MoreRoles } from "@/components/get-involved/MoreRoles";
 import { Roles } from "@/components/get-involved/Roles";
 import { MlhBadge } from "@/components/landing/MlhBadge";
+import { ExtensionBanner } from "@/components/landing/deadline";
 import { Nav } from "@/components/landing/Nav";
 import { Sky } from "@/components/landing/Sky";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -21,6 +22,8 @@ export const metadata: Metadata = {
 
 export default function GetInvolved() {
   return (
+    <>
+    <ExtensionBanner />
     <div className="relative isolate text-tn-ink">
       <SpaceBackdrop />
       <Sky drifters={false} />
@@ -33,5 +36,6 @@ export default function GetInvolved() {
       </main>
       <SiteFooter />
     </div>
+    </>
   );
 }
