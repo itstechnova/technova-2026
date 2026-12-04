@@ -15,7 +15,7 @@ import {
   type Draft,
 } from "@/components/application/useApplicationDraft";
 import { PageHeading, PortalPage, textLink } from "@/components/portal/PortalPage";
-import { TimeLeft } from "@/components/portal/TimeLeft";
+import { ExtensionNote, TimeLeft } from "@/components/portal/TimeLeft";
 import { buttonPrimary, buttonSecondary, heading } from "@/components/portal/ui";
 import { SUPPORT_EMAIL } from "@/lib/application/config";
 import { hackerForm } from "@/lib/application/forms/hacker";
@@ -363,6 +363,8 @@ function Stepper({ userId, prefill, profile, resumePath, stored, accountSavedAt 
           </div>
           {/* On phones the sidebar's deadline is behind the menu button. */}
           <TimeLeft prefix="Applications close in" className="text-sm font-semibold text-tn-yellow md:hidden" />
+          {/* On every screen, once the first deadline has passed. */}
+          <ExtensionNote className="text-sm font-semibold text-tn-yellow" />
           <StepTabs steps={STEPS} current={current} done={done} onSelect={(index) => goTo(index)} />
         </div>
 
