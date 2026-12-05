@@ -32,6 +32,13 @@ to run it again, or refuse because production has a version the repo doesn't.
   lists; gives `public.hacker_draft` a `role` column (existing rows become `hacker`) and a primary
   key of (user_id, role). **Not yet applied to production. Apply it together with the code that
   sends `role`**: the code live before it saves drafts by user_id alone.
+- `migrations/20261130000000_application_status.sql`: adds `status` (`pending` | `accepted` |
+  `rejected` | `waitlisted`, default `pending`) to `public.hacker`, `mentor`, `volunteer` and
+  `judge`, for the admin dashboard's Accept / Reject / Waitlist buttons. Existing rows become
+  `pending`; nothing else changes. Recreates each applicant INSERT policy with the same conditions
+  plus `status = 'pending'`. One transaction. **Run the read-only check query in its header first**
+  and confirm the live INSERT policy names match; then submit a test application afterwards.
+  **Applied to production on Nov 30, 2026.** The admin dashboard requires it.
 
 Apply in filename order with `supabase db push` (linked project) or by pasting each file into the
 dashboard SQL editor. Both can be re-run safely.
