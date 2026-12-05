@@ -1,9 +1,11 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { dietaryRestrictions } from '@/lib/application/forms/shared'
 import {
   PROFILE_FIELDS,
   REQUIRED_PROFILE_FIELDS,
+  parseDietary,
   validProfileValue,
   type ProfileState,
   type ProfileValues,
@@ -24,7 +26,7 @@ const INVALID: Record<string, string> = {
 
 export async function saveProfile(prevState: ProfileState, formData: FormData): Promise<ProfileState> {
   const user = await requireRole(['applicant', 'admin'])
-  if (!user) return { values: prevState.values, error: 'Please log in again.' }
+  if (!user) return { values: prevState.values, dietary: prevState.dietary, error: 'Please log in again.' }
 
   const values = Object.fromEntries(
     PROFILE_FIELDS.map((field) => [field.id, String(formData.get(field.id) ?? '').trim()])
@@ -38,16 +40,37 @@ export async function saveProfile(prevState: ProfileState, formData: FormData): 
     if (errors[id] || validProfileValue(id, values[id])) continue
     errors[id] = INVALID[id] ?? 'That’s too long.'
   }
-  if (Object.keys(errors).length > 0) return { values, errors }
+
+  // The dietary answer arrives as one JSON list (the form keeps it in state, see ProfileForm).
+  let submitted: unknown = []
+  try {
+    submitted = JSON.parse(String(formData.get(dietaryRestrictions.id) ?? '[]'))
+  } catch {
+    // Not a list: treated as unanswered below.
+  }
+  const parsed = parseDietary(submitted)
+  // What they sent goes back with an error, so their ticks aren't lost.
+  const dietary =
+    'value' in parsed
+      ? parsed.value
+      : Array.isArray(submitted)
+        ? submitted.filter((entry): entry is string => typeof entry === 'string').slice(0, 20)
+        : []
+  if ('error' in parsed) errors[dietaryRestrictions.id] = parsed.error
+
+  if (Object.keys(errors).length > 0) return { values, dietary, errors }
 
   const supabase = await createClient()
   // Empty optional answers are stored as null, like the application does.
-  const row = Object.fromEntries(PROFILE_FIELDS.map((field) => [field.id, values[field.id] || null]))
+  const row = {
+    ...Object.fromEntries(PROFILE_FIELDS.map((field) => [field.id, values[field.id] || null])),
+    [dietaryRestrictions.id]: dietary,
+  }
   const { data, error } = await supabase.from('user').update(row).eq('user_id', user.id).select('user_id')
 
   if (error || !data || data.length === 0) {
     console.error('saveProfile: failed to update user row', error ?? `no public.user row updated for ${user.id}`)
-    return { values, error: 'We couldn’t save your changes. Please try again.' }
+    return { values, dietary, error: 'We couldn’t save your changes. Please try again.' }
   }
 
   // An unfinished application asks for the same details: carry the change into the saved draft.
@@ -71,5 +94,5 @@ export async function saveProfile(prevState: ProfileState, formData: FormData): 
   }
 
   revalidatePath('/applicant', 'layout')
-  return { values, saved: true }
+  return { values, dietary, saved: true }
 }

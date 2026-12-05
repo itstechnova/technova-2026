@@ -15,6 +15,7 @@ import {
   type DropdownQuestion,
   type FileQuestion,
   type LinkListQuestion,
+  type MultiChoiceQuestion,
   type Option,
   type ParagraphQuestion,
   type ShortTextQuestion,
@@ -94,6 +95,33 @@ export const resume: FileQuestion = {
   bucket: "resumes",
   accept: [".pdf", ".docx"],
   maxBytes: 10 * 1024 * 1024,
+};
+
+/** Stored value of the dietary option that means "nothing to plan around"; it excludes the rest. */
+export const DIETARY_NONE = "None";
+
+/**
+ * Asked on Profile & settings (not in an application form), so every hacker, mentor, volunteer and
+ * judge can answer it, before or after applying. Catering is planned from it.
+ */
+export const dietaryRestrictions: MultiChoiceQuestion = {
+  id: "dietary_restrictions",
+  type: "multi_choice",
+  table: "user",
+  prompt: "Do you have any dietary restrictions or food allergies?",
+  description: "Select all that apply, or None. We only use this to plan meals at the event.",
+  required: true,
+  allowOther: true,
+  options: toOptions([
+    DIETARY_NONE,
+    "Vegetarian",
+    "Vegan",
+    "Halal",
+    "Kosher",
+    "Gluten-free",
+    "Dairy-free",
+    "Nut allergy",
+  ]),
 };
 
 export const genderIdentity: SingleChoiceQuestion = {
