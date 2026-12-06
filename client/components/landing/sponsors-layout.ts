@@ -1,9 +1,8 @@
 // The sponsors section's data and the layout of its constellations (Figma "03 · Sponsors / #sponsors").
 //
 // To add a sponsor: put its all-white logo in public/images/sponsors as <file>.webp and add a line
-// to the right list below. Nothing is placed by hand: each list is drawn as the real constellation
-// with that many stars (see SHAPES), so the four paid sponsors are the Southern Cross, and the five
-// in-kind sponsors with the open star for the next one are Cygnus, the Northern Cross.
+// to the right list below. Nothing is placed by hand: each list takes stars of a real constellation
+// (see SHAPES and the two layouts at the bottom), and the stars no sponsor has taken are drawn plain.
 
 /** A logo file under public/images/sponsors; `width`/`height` are the image file's size. `size` gives the sponsor a larger or smaller star and logo than the rest. */
 export type Logo = { name: string; file: string; width: number; height: number; size?: "large" | "small" };
@@ -52,9 +51,11 @@ const SHAPES: Shape[] = [
   // Deneb, Sadr, Aljanah, Fawaris, Eta Cygni, Albireo
   { name: "Cygnus", width: 1.0, height: 0.708, points: [[1.0, 0.237], [0.71, 0.323], [0.492, 0.0], [0.861, 0.708], [0.398, 0.501], [0.0, 0.696]], lines: [[0, 1], [1, 2], [1, 3], [1, 4], [4, 5]] },
   // Alkaid, Mizar, Alioth, Megrez, Dubhe, Merak, Phecda
-  { name: "Ursa Major", width: 1.0, height: 0.313, points: [[0.0, 0.268], [0.227, 0.134], [0.396, 0.156], [0.607, 0.167], [0.971, 0.0], [1.0, 0.21], [0.708, 0.313]], lines: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3]] },
+  { name: "Big Dipper", width: 1.0, height: 0.313, points: [[0.0, 0.268], [0.227, 0.134], [0.396, 0.156], [0.607, 0.167], [0.971, 0.0], [1.0, 0.21], [0.708, 0.313]], lines: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3]] },
   // The Big Dipper and the next star along the bear's neck: Alkaid, Mizar, Alioth, Megrez, Dubhe, Merak, Phecda, 23 Ursae Majoris
   { name: "Ursa Major", width: 1.0, height: 0.292, points: [[0.0, 0.21], [0.171, 0.13], [0.29, 0.159], [0.44, 0.181], [0.71, 0.088], [0.716, 0.238], [0.502, 0.292], [1.0, 0.0]], lines: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3], [4, 7]] },
+  // Meissa, Betelgeuse, Bellatrix, Alnitak, Alnilam, Mintaka, Saiph, Rigel
+  { name: "Orion", width: 0.516, height: 1.0, points: [[0.255, 0.0], [0.0, 0.128], [0.381, 0.183], [0.182, 0.605], [0.241, 0.567], [0.294, 0.522], [0.094, 1.0], [0.516, 0.925]], lines: [[0, 1], [0, 2], [1, 3], [2, 5], [3, 4], [4, 5], [3, 6], [5, 7]] },
 ];
 // Past seven sponsors the stars are spread along a hooked chain in the manner of Scorpius; this one
 // is a sketch, not a star-for-star map.
@@ -87,6 +88,16 @@ type Options = {
   fit: { w: number; h: number };
   /** Leaves the constellation's last star open, dashed: the place for the next sponsor. */
   open?: boolean;
+  /**
+   * Draws a named constellation from SHAPES instead of the one that matches the count. It can have
+   * more stars than there are sponsors: `seats` says which of its stars the sponsors take, in
+   * order, `openSeat` which one is the open star, and the rest are drawn as plain stars.
+   */
+  shape?: string;
+  seats?: number[];
+  openSeat?: number;
+  /** The room kept at each side of the shape for logos, when the usual allowance is more than it needs. */
+  margin?: number;
 };
 
 const STAR_SIZES = [38, 30, 44, 32, 40, 28, 36];
@@ -97,6 +108,7 @@ const STAR_SCALE = { large: 1.25, regular: 1, small: 0.78 };
 // A fixed pattern picks them, so the server and the browser agree.
 const rays = (index: number) => (index * 7 + 3) % 5 < 2;
 const RAYS_SCALE = 1.6;
+const BLANK_STAR = 22; // a star no sponsor has taken
 const LOGO_GAP = 12; // between a star and its logo
 const CLEARANCE = 10; // how far a logo keeps from the other stars and the other logos
 const LINE_CLEARANCE = 6; // and from the lines
@@ -127,13 +139,15 @@ const overlap = (a: Box, b: Box, pad: number) => a.x < b.x + b.w + pad && b.x < 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** One try at a constellation; `misfits` counts the logos that found no clear place. */
-function attempt(list: Logo[], shape: Shape, { width, shapeHeight, fit, open }: Options) {
+function attempt(list: Logo[], shape: Shape, { width, shapeHeight, fit, open, seats, openSeat, margin }: Options) {
+  const seat = (i: number) => seats?.[i] ?? i;
+  const openAt = openSeat ?? (open ? list.length : -1);
   // The shape is drawn inside a margin wide enough for a logo to sit on any side of an outer star.
-  const marginX = Math.min(fit.w * 0.9, width * 0.2);
+  const marginX = margin ?? Math.min(fit.w * 0.9, width * 0.2);
   const marginY = fit.h + LOGO_GAP + 24;
   // The shape keeps its true proportions: it is scaled to fit the room, never stretched.
   // An open star at the right-hand end has no logo, so it only needs room for its caption.
-  const openAtEnd = open && shape.points[list.length][0] === shape.width;
+  const openAtEnd = openAt >= 0 && shape.points[openAt][0] === shape.width;
   const marginRight = openAtEnd ? -CAPTION.x + 4 : marginX;
   const room = width - marginX - marginRight;
   const scale = Math.min(room / shape.width, shapeHeight / shape.height);
@@ -141,18 +155,21 @@ function attempt(list: Logo[], shape: Shape, { width, shapeHeight, fit, open }: 
   const height = shape.height * scale + 2 * marginY;
   const points: Point[] = shape.points.map(([x, y]) => ({ x: left + x * scale, y: marginY + y * scale }));
   const stars: Star[] = list.map((logo, i) => ({
-    ...points[i],
+    ...points[seat(i)],
     size: STAR_SIZES[i % STAR_SIZES.length] * STAR_SCALE[logo.size ?? "regular"] * (rays(i) ? RAYS_SCALE : 1),
     rays: rays(i),
   }));
   // The open star is the shape's last star, the one no sponsor has taken yet; its lines are dashed.
-  const spot = open ? points[list.length] : undefined;
+  const spot = openAt >= 0 ? points[openAt] : undefined;
+  // Stars no sponsor has taken are drawn plain and small.
+  const taken = new Set([...list.map((_, i) => seat(i)), openAt]);
+  const blanks: Star[] = points.flatMap((point, j) => (taken.has(j) ? [] : [{ ...point, size: BLANK_STAR, rays: false }]));
   const lines: Line[] = shape.lines.map(([from, to]) => ({
     x1: points[from].x,
     y1: points[from].y,
     x2: points[to].x,
     y2: points[to].y,
-    dashed: (open && Math.max(from, to) === list.length) || undefined,
+    dashed: from === openAt || to === openAt || undefined,
   }));
   // The logos keep clear of the open star and of the caption under it.
   const reserved: Box[] = spot ? [{ x: spot.x - 12, y: spot.y - 12, w: 24, h: 24 }, { ...CAPTION, x: spot.x + CAPTION.x, y: spot.y + CAPTION.y }] : [];
@@ -169,7 +186,7 @@ function attempt(list: Logo[], shape: Shape, { width, shapeHeight, fit, open }: 
     // Which way the star's own lines leave it: the logo goes on the far side where it can.
     const pull = { x: 0, y: 0 };
     shape.lines.forEach(([from, to]) => {
-      const other = from === i ? points[to] : to === i ? points[from] : null;
+      const other = from === seat(i) ? points[to] : to === seat(i) ? points[from] : null;
       if (!other) return;
       const length = distance(star, other) || 1;
       pull.x += (other.x - star.x) / length;
@@ -192,7 +209,7 @@ function attempt(list: Logo[], shape: Shape, { width, shapeHeight, fit, open }: 
       candidate.y > -1 &&
       candidate.y + h < height + 1 &&
       !lines.some((line) => crosses(line, candidate, LINE_CLEARANCE)) &&
-      !stars.some((other, j) => j !== i && inside(other, candidate, CLEARANCE + other.size / 2)) &&
+      ![...stars, ...blanks].some((other) => other !== star && inside(other, candidate, CLEARANCE + other.size / 2)) &&
       ![...logos, ...reserved].some((taken) => overlap(taken, candidate, CLEARANCE));
     // Straight above or below reads best, so those sides get a head start.
     const score = (side: Point) => -(side.x * pull.x + side.y * pull.y) / Math.hypot(side.x, side.y) + (side.x === 0 ? 0.6 : side.y === 0 ? 0 : -0.2);
@@ -204,13 +221,13 @@ function attempt(list: Logo[], shape: Shape, { width, shapeHeight, fit, open }: 
     logos.push({ ...logo, ...(place ?? places[0]) });
   });
 
-  const sky: Constellation = { width, height, logos, stars, lines, open: spot };
+  const sky: Constellation = { width, height, logos, stars: [...stars, ...blanks], lines, open: spot };
   return { sky, misfits };
 }
 
 export function layoutConstellation(list: Logo[], options: Options): Constellation {
   // With an open star the constellation is one star bigger than the list.
-  const shape = shapeFor(list.length + (options.open ? 1 : 0));
+  const shape = SHAPES.find(({ name }) => name === options.shape) ?? shapeFor(list.length + (options.open ? 1 : 0));
   // If the logos crowd each other, draw them smaller until they don't.
   // The long chain needs more height than the compact shapes.
   const crowd = shape.name === "Scorpius" ? 1.6 : 1;
@@ -238,15 +255,17 @@ function at(sky: Constellation, dx: number, dy: number): Constellation {
 // constellation under it on the left and the in-kind sponsors' on the right.
 const WIDTH = 1248;
 const NORTH = { star: { x: WIDTH / 2, y: 48, size: 96 }, logoWidth: 340, logoTop: 118 };
-const MAIN = { x: 0, width: 580, shapeHeight: 290, fit: { w: 160, h: 58 } };
-const IN_KIND = { x: 600, width: 648, shapeHeight: 300, fit: { w: 170, h: 72 } };
+// The paid sponsors are the Big Dipper: Alkaid, Alioth, Dubhe and Phecda, with Merak left open.
+const MAIN = { x: 0, width: 760, shapeHeight: 260, fit: { w: 160, h: 58 }, shape: "Big Dipper", seats: [0, 2, 4, 6], openSeat: 5, margin: 96 };
+// The in-kind sponsors are Orion: his shoulders, his feet and his head. The belt is left plain.
+const IN_KIND = { x: 790, width: 458, shapeHeight: 290, fit: { w: 170, h: 72 }, shape: "Orion", seats: [1, 2, 6, 7, 0] };
 
 export function layoutSponsors() {
   const northHeight = (NORTH.logoWidth * NORTH_STAR.height) / NORTH_STAR.width;
   const north: Placed = { ...NORTH_STAR, x: (WIDTH - NORTH.logoWidth) / 2, y: NORTH.logoTop, w: NORTH.logoWidth, h: northHeight };
   const top = NORTH.logoTop + northHeight + 20;
   const main = layoutConstellation(SPONSORS, MAIN);
-  const inKind = layoutConstellation(IN_KIND_SPONSORS, { ...IN_KIND, open: true });
+  const inKind = layoutConstellation(IN_KIND_SPONSORS, IN_KIND);
   // The shorter of the two is centred against the taller.
   const height = Math.max(main.height, inKind.height);
   const skies = [at(main, MAIN.x, top + (height - main.height) / 2), at(inKind, IN_KIND.x, top + (height - inKind.height) / 2)];
@@ -257,6 +276,6 @@ export function layoutSponsors() {
     logos: skies.flatMap((sky) => sky.logos),
     stars: skies.flatMap((sky) => sky.stars),
     lines: skies.flatMap((sky) => sky.lines),
-    open: skies[1].open!,
+    open: skies[0].open!,
   };
 }
