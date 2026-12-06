@@ -1,12 +1,13 @@
 import type { CSSProperties } from "react";
 import { SectionHeading, action, wrap } from "@/components/landing/shared";
-import { NORTH_STAR, SPONSORS, layoutSponsors } from "@/components/landing/sponsors-layout";
+import { CAPTION, IN_KIND_SPONSORS, NORTH_STAR, SPONSORS, layoutSponsors } from "@/components/landing/sponsors-layout";
 import { heading } from "@/components/portal/ui";
 
 // Figma "03 · Sponsors / #sponsors": the sponsors as a night sky. The gold sponsor is the north
-// star and the others are the stars of one constellation, the smaller sponsors with smaller stars
-// and logos. From `lg` up everything is placed as a share of the sky's box (worked out in
-// sponsors-layout.ts); below that the logos are stacked and in grids. The logos are not links yet.
+// star, the other paid sponsors are the stars of one constellation and the in-kind sponsors the
+// stars of a second, with smaller stars and logos. From `lg` up everything is placed as a share of
+// the sky's box (worked out in sponsors-layout.ts); below that the logos are stacked and in grids.
+// The logos are not links yet.
 
 const SPONSOR_EMAIL = "sponsor@itstechnova.org";
 
@@ -75,7 +76,7 @@ function Constellation() {
           </li>
         ))}
       </ul>
-      <p className="absolute text-xl leading-[1.4] whitespace-nowrap text-tn-muted" style={{ left: `${((open.x - 85) / SKY.width) * 100}%`, top: `${((open.y + 24) / SKY.height) * 100}%` }}>
+      <p className="absolute text-xl leading-[1.4] whitespace-nowrap text-tn-muted" style={{ left: `${((open.x + CAPTION.x) / SKY.width) * 100}%`, top: `${((open.y + CAPTION.y) / SKY.height) * 100}%` }}>
         And more to come!
       </p>
     </div>
@@ -90,14 +91,14 @@ function LogoGrid() {
         <img src={src(NORTH_STAR.file)} alt={NORTH_STAR.name} width={NORTH_STAR.width} height={NORTH_STAR.height} loading="lazy" className="h-auto max-h-16 w-auto max-w-[70%]" />
       </div>
       <ul className="mt-10 grid grid-cols-2 items-center gap-x-8 gap-y-8 sm:grid-cols-3">
-        {SPONSORS.filter(({ size }) => size !== "small").map(({ name, file, width, height }) => (
+        {SPONSORS.map(({ name, file, width, height }) => (
           <li key={name} className="scroll-in flex justify-center">
             <img src={src(file)} alt={name} width={width} height={height} loading="lazy" className="h-auto max-h-14 w-auto max-w-full" />
           </li>
         ))}
       </ul>
       <ul className="mt-10 flex flex-wrap items-center justify-center gap-x-10 gap-y-6">
-        {SPONSORS.filter(({ size }) => size === "small").map(({ name, file, width, height }) => (
+        {IN_KIND_SPONSORS.map(({ name, file, width, height }) => (
           <li key={name} className="scroll-in">
             <img src={src(file)} alt={name} width={width} height={height} loading="lazy" className="h-auto max-h-8 w-auto max-w-[9rem]" />
           </li>
