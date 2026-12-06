@@ -3,8 +3,6 @@ import { PageHeading, PortalPage, Section, textLink } from "@/components/portal/
 import { APPLICATIONS } from "@/lib/application/applicationTypes";
 import {
   hackerDeadline as hackerDeadlineNow,
-  ROLE_APPLICATIONS_CLOSE_DATE_LABEL,
-  ROLE_APPLICATIONS_CLOSE_TIME_LABEL,
   SUPPORT_EMAIL,
 } from "@/lib/application/config";
 import { SIGNUP_ROLE_KEY, applicationFocus } from "@/lib/application/focus";
@@ -20,15 +18,15 @@ const SPONSORS_EMAIL = "sponsors@itstechnova.org";
 
 const ROLLING = "Applications are reviewed on a rolling basis, so applying early helps.";
 
-/** The common questions for this account: hackers' answers only for hackers, each role its own deadline. */
+/** The common questions for this account: hackers' answers only for hackers; the support roles have no deadline. */
 function questionsFor({ hacker, roles }: { hacker: boolean; roles: string[] }) {
   const { dateLabel, timeLabel, extended, previousDayLabel } = hackerDeadlineNow();
   const hackerDeadline = `${dateLabel} at ${timeLabel}${extended ? ` (extended from ${previousDayLabel})` : ""}`;
-  const roleDeadline = `${ROLE_APPLICATIONS_CLOSE_DATE_LABEL} at ${ROLE_APPLICATIONS_CLOSE_TIME_LABEL}`;
+  const noRoleDeadline = `${roles.join(", ")} applications are open, with no set deadline.`;
   const deadline =
     hacker && roles.length > 0
-      ? `The hacker application closes ${hackerDeadline}. ${roles.join(", ")} applications close ${roleDeadline}. ${ROLLING}`
-      : `${hacker ? hackerDeadline : roleDeadline}. ${ROLLING}`;
+      ? `The hacker application closes ${hackerDeadline}. ${noRoleDeadline} ${ROLLING}`
+      : `${hacker ? `${hackerDeadline}.` : noRoleDeadline} ${ROLLING}`;
 
   return [
     { q: "When is the application deadline?", a: deadline },

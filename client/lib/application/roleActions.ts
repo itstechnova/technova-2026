@@ -3,7 +3,6 @@
 import { revalidatePath } from 'next/cache'
 
 import { ROLES, isApplicationRole, isRoleType, type RoleType } from '@/lib/application/applicationTypes'
-import { roleApplicationsOpen } from '@/lib/application/config'
 import type { Answers, SubmitResult } from '@/lib/application/types'
 import { fileOwner, validateForm, visibleAnswers } from '@/lib/application/validate'
 import { decodeAnswers } from '@/lib/application/wire'
@@ -24,7 +23,6 @@ import { logSupabaseError } from '@/lib/supabase/logError'
 
 const GENERIC_ERROR = 'Something went wrong while submitting your application. Please try again.'
 const INVALID = 'Some answers need your attention. Please review them and try again.'
-const CLOSED = 'Applications closed on Dec 11, 2026.'
 const ALREADY_SUBMITTED = 'You’ve already submitted this application. Answers can’t be changed.'
 
 /** Whether this account has already submitted this role's application. Null when the check failed. */
@@ -50,7 +48,7 @@ export async function saveRoleDraft(role: unknown, encodedAnswers: unknown): Pro
   // Base64 on the wire, so Netlify's firewall never sees `_response"` in the body (lib/application/wire.ts).
   const answers = decodeAnswers(encodedAnswers)
   const user = await requireRole(['applicant', 'admin'])
-  if (!user || !isRoleType(role) || !roleApplicationsOpen()) return { ok: false }
+  if (!user || !isRoleType(role)) return { ok: false }
   // A submitted application is final: no draft on top of it.
   if ((await alreadySubmitted(role, user.id)) !== false) return { ok: false }
   const { form } = ROLES[role]
@@ -84,7 +82,6 @@ export async function submitRoleApplication(
   const user = await requireRole(['applicant', 'admin'])
   if (!user) return { ok: false, error: 'Please sign in again.' }
   if (!isRoleType(role)) return { ok: false, error: GENERIC_ERROR }
-  if (!roleApplicationsOpen()) return { ok: false, error: CLOSED }
   const submitted = await alreadySubmitted(role, user.id)
   if (submitted === null) return { ok: false, error: GENERIC_ERROR }
   if (submitted) return { ok: false, error: ALREADY_SUBMITTED }
@@ -137,7 +134,7 @@ export async function submitRoleApplication(
 /** Saves the applicant's order of preference across their submitted applications, hacker included (drag to reorder). */
 export async function setRolePreferences(order: unknown): Promise<{ ok: boolean }> {
   const user = await requireRole(['applicant', 'admin'])
-  if (!user || !roleApplicationsOpen() || !Array.isArray(order)) return { ok: false }
+  if (!user || !Array.isArray(order)) return { ok: false }
   // Only submitted applications can be ranked.
   const submitted = new Set(
     (await getApplicationSummaries(user.id)).filter((row) => row.status === 'submitted').map((row) => row.role)

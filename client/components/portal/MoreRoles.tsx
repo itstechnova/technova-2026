@@ -3,15 +3,14 @@ import { ChevronDown } from "lucide-react";
 import { textLink } from "@/components/portal/PortalPage";
 import { buttonSecondary } from "@/components/portal/ui";
 import { ROLES, type RoleType } from "@/lib/application/applicationTypes";
-import { ROLE_APPLICATIONS_CLOSE_DATE_LABEL, roleApplicationsOpen } from "@/lib/application/config";
 import { GET_INVOLVED_PATH, ROLES as ROLE_GUIDE } from "@/lib/roles";
 
 /**
  * The Overview's way into the support roles the account hasn't applied for: closed until they ask,
- * so the page stays about the application they came for. Gone once those applications close.
+ * so the page stays about the application they came for.
  */
 export function MoreRoles({ roles, title }: { roles: RoleType[]; title: string }) {
-  if (roles.length === 0 || !roleApplicationsOpen()) return null;
+  if (roles.length === 0) return null;
 
   return (
     <details className="group max-w-[820px] border-t border-tn-line/70 pt-3">
@@ -21,8 +20,8 @@ export function MoreRoles({ roles, title }: { roles: RoleType[]; title: string }
       </summary>
       <div className="flex flex-col gap-2 pt-2 pb-1">
         <p className="text-base leading-[1.45] text-tn-muted">
-          Each role has its own application, open until {ROLE_APPLICATIONS_CLOSE_DATE_LABEL}. If you apply for more
-          than one, you can rank them in order of preference.{" "}
+          Each role has its own application. If you apply for more than one, you can rank them in order of
+          preference.{" "}
           <Link href={GET_INVOLVED_PATH} className={textLink}>
             Compare the roles
           </Link>

@@ -77,7 +77,7 @@ const RETRY_DELAYS_MS = [2000, 5000, 15000, 30000];
 
 export type AutosaveStatus = "idle" | "saving" | "saved" | "retrying";
 
-export function useRoleDraftAutosave(role: RoleType, userId: string, initialAnswers: Answers, enabled: boolean) {
+export function useRoleDraftAutosave(role: RoleType, userId: string, initialAnswers: Answers) {
   const key = localKey(userId, role);
   const [answers, setAnswers] = useState<Answers>(initialAnswers);
   const [status, setStatus] = useState<AutosaveStatus>("idle");
@@ -95,7 +95,7 @@ export function useRoleDraftAutosave(role: RoleType, userId: string, initialAnsw
   /** Changes not yet written to the browser's copy. */
   const localDirty = useRef(false);
   const failures = useRef(0);
-  const stopped = useRef(!enabled);
+  const stopped = useRef(false);
   const mounted = useRef(true);
 
   // `flush`, for its own retry timer (a callback can't refer to itself).

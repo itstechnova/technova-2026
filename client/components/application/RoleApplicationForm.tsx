@@ -7,7 +7,6 @@ import { useRoleDraftAutosave } from "@/components/application/useRoleDraftAutos
 import { PortalPage, textLink } from "@/components/portal/PortalPage";
 import { buttonPrimary, heading } from "@/components/portal/ui";
 import { ROLES, type RoleType } from "@/lib/application/applicationTypes";
-import { ROLE_APPLICATIONS_CLOSE_DATE_LABEL, SUPPORT_EMAIL } from "@/lib/application/config";
 import { submitRoleApplication } from "@/lib/application/roleActions";
 import type { AnswerValue, Answers } from "@/lib/application/types";
 import { encodeAnswers } from "@/lib/application/wire";
@@ -26,15 +25,12 @@ export default function RoleApplicationForm({
   role,
   userId,
   initialAnswers,
-  closed,
 }: {
   role: RoleType;
   /** Keys the copy of the answers kept in this browser. */
   userId: string;
   /** Shared profile answers, then the draft. */
   initialAnswers: Answers;
-  /** After the deadline: read-only (note 8). */
-  closed: boolean;
 }) {
   const { form, title, intro, name } = ROLES[role];
   const router = useRouter();
@@ -42,7 +38,6 @@ export default function RoleApplicationForm({
     role,
     userId,
     initialAnswers,
-    !closed,
   );
   // The sidebar lives in the portal's layout, which isn't re-read when moving between pages. Once
   // the first save has reached the account, re-read it so this application shows there as a draft.
@@ -71,7 +66,7 @@ export default function RoleApplicationForm({
 
   /** Leaves for the dashboard once everything typed has been saved; stays put if it can't be. */
   const exit = async () => {
-    if (!closed && unsaved) {
+    if (unsaved) {
       setExiting(true);
       const saved = await flush();
       setExiting(false);
@@ -105,13 +100,11 @@ export default function RoleApplicationForm({
   };
 
   const saveFailed = saveStatus === "retrying";
-  const status = closed
-    ? "Applications closed"
-    : saveFailed
-      ? "Saved on this device only. Retrying your account…"
-      : unsaved || saveStatus === "saving"
-        ? "Draft · saving…"
-        : "Draft · saved automatically";
+  const status = saveFailed
+    ? "Saved on this device only. Retrying your account…"
+    : unsaved || saveStatus === "saving"
+      ? "Draft · saving…"
+      : "Draft · saved automatically";
 
   return (
     <PortalPage>
@@ -128,7 +121,7 @@ export default function RoleApplicationForm({
           disabled={exiting}
           className={`${textLink} flex min-h-11 cursor-pointer items-center text-[15px] font-semibold`}
         >
-          {closed ? "Back to dashboard" : exiting ? "Saving…" : "Exit to dashboard"}
+          {exiting ? "Saving…" : "Exit to dashboard"}
         </button>
       </div>
 
@@ -141,18 +134,6 @@ export default function RoleApplicationForm({
         </h1>
         <p className="text-base leading-[1.45] text-tn-muted xl:text-lg">{intro}</p>
       </div>
-
-      {closed && (
-        <p className="max-w-[820px] rounded-xl border border-tn-line bg-tn-surface px-5 py-4 text-base leading-[1.45] text-tn-muted">
-          Applications closed on {ROLE_APPLICATIONS_CLOSE_DATE_LABEL}. Your answers are shown as they were saved.{" "}
-          Questions?
-          Email{" "}
-          <a href={`mailto:${SUPPORT_EMAIL}`} className={textLink}>
-            {SUPPORT_EMAIL}
-          </a>
-          .
-        </p>
-      )}
 
       <form
         noValidate
@@ -176,24 +157,22 @@ export default function RoleApplicationForm({
               questions={section.questions}
               answers={answers}
               errors={errors}
-              disabled={closed || submitting}
+              disabled={submitting}
               onChange={onChange}
             />
           </section>
         ))}
 
-        {!closed && (
-          <div className="flex flex-col items-start gap-5 pt-2">
-            {formError && (
-              <p role="alert" className="text-base leading-[1.45] text-tn-error">
-                {formError}
-              </p>
-            )}
-            <button type="submit" disabled={submitting} className={buttonPrimary}>
-              {submitting ? "Submitting…" : `Submit ${name.toLowerCase()} application`}
-            </button>
-          </div>
-        )}
+        <div className="flex flex-col items-start gap-5 pt-2">
+          {formError && (
+            <p role="alert" className="text-base leading-[1.45] text-tn-error">
+              {formError}
+            </p>
+          )}
+          <button type="submit" disabled={submitting} className={buttonPrimary}>
+            {submitting ? "Submitting…" : `Submit ${name.toLowerCase()} application`}
+          </button>
+        </div>
       </form>
     </PortalPage>
   );

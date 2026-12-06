@@ -2,7 +2,7 @@
 
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useSyncExternalStore } from 'react'
-import { ROLES, isRoleType } from '@/lib/application/applicationTypes'
+import { isRoleType } from '@/lib/application/applicationTypes'
 import { applicationRoleFromPath } from '@/lib/application/focus'
 import { DeadlineCountdown } from './DeadlineCountdown'
 import { SIGNUP_STORAGE_KEY, safeNextPath } from './safeNext'
@@ -30,7 +30,8 @@ function storedNext(raw: string | null): string | null {
 /**
  * The deadline card on the login, signup and verify-email screens, for what the visitor is there
  * for: someone sent from a mentor, volunteer or judge door (`?next=/applicant/mentor`, or
- * `?role=mentor`) sees that role's deadline, everyone else the hackers'.
+ * `?role=mentor`) sees no card, as those applications have no deadline; everyone else sees the
+ * hackers'.
  */
 export function EntryDeadline({ className }: { className?: string }) {
   const pathname = usePathname()
@@ -42,8 +43,6 @@ export function EntryDeadline({ className }: { className?: string }) {
     safeNextPath(searchParams.get('next')) ?? (pathname === '/verify-email' ? storedNext(stored) : null)
   const application = isRoleType(roleParam) ? roleParam : applicationRoleFromPath(next)
 
-  if (application && application !== 'hacker') {
-    return <DeadlineCountdown className={className} kind="roles" subject={`${ROLES[application].name} applications`} />
-  }
+  if (application && application !== 'hacker') return null
   return <DeadlineCountdown className={className} />
 }

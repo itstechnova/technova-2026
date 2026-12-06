@@ -10,9 +10,6 @@ import type { Form } from "./types";
 import {
   APPLICATIONS_CLOSE_AT,
   APPLICATIONS_CLOSE_TIME_LABEL,
-  ROLE_APPLICATIONS_CLOSE_AT,
-  ROLE_APPLICATIONS_CLOSE_DATE_LABEL,
-  ROLE_APPLICATIONS_CLOSE_TIME_LABEL,
   hackerDeadline,
 } from "./config";
 
@@ -95,9 +92,10 @@ export type ApplicationInfo = {
   /** The application's page. */
   path: string;
   dotClass: string;
-  closeAt: Date;
-  closeDateLabel: string;
-  closeTimeLabel: string;
+  /** When it closes. Only the hacker application has a deadline. */
+  closeAt?: Date;
+  closeDateLabel?: string;
+  closeTimeLabel?: string;
 };
 
 export const APPLICATIONS: Record<ApplicationRole, ApplicationInfo> = {
@@ -120,9 +118,6 @@ export const APPLICATIONS: Record<ApplicationRole, ApplicationInfo> = {
         name: ROLES[role].name,
         path: ROLES[role].path,
         dotClass: ROLES[role].dotClass,
-        closeAt: ROLE_APPLICATIONS_CLOSE_AT,
-        closeDateLabel: ROLE_APPLICATIONS_CLOSE_DATE_LABEL,
-        closeTimeLabel: ROLE_APPLICATIONS_CLOSE_TIME_LABEL,
       },
     ]),
   ) as Record<RoleType, ApplicationInfo>),
@@ -133,4 +128,7 @@ export function isApplicationRole(value: unknown): value is ApplicationRole {
 }
 
 /** Whether this application still takes new answers. */
-export const applicationOpen = (role: ApplicationRole, now: Date = new Date()) => now <= APPLICATIONS[role].closeAt;
+export const applicationOpen = (role: ApplicationRole, now: Date = new Date()) => {
+  const { closeAt } = APPLICATIONS[role];
+  return closeAt === undefined || now <= closeAt;
+};

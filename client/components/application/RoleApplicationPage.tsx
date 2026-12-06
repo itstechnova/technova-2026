@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import RoleApplicationForm from "@/components/application/RoleApplicationForm";
 import { SubmittedApplication, SubmittedConfirmation } from "@/components/application/SubmittedApplication";
 import { ROLES, type RoleType } from "@/lib/application/applicationTypes";
-import { roleApplicationsOpen } from "@/lib/application/config";
 import { requireRole } from "@/lib/auth/dal";
 import {
   getRoleDraft,
@@ -55,7 +54,6 @@ export async function RoleApplicationPage({
         ...profile,
         ...draft,
       }}
-      closed={!roleApplicationsOpen()}
     />
   );
 }
