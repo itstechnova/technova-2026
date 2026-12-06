@@ -13,7 +13,7 @@ import { GET_INVOLVED_PATH, roleSignupPath, type Role } from "@/lib/roles";
 
 /** The hero's status line, in yellow. */
 export function RoleDeadline({ className = "" }: { className?: string }) {
-  return <p className={`${heading} text-tn-yellow! ${className}`}>Applications are open</p>;
+  return <p className={`${heading} text-tn-yellow! ${className}`}>Applications open</p>;
 }
 
 /** A role card's action: its own Apply button, which leads through sign-up to that role's application. */
