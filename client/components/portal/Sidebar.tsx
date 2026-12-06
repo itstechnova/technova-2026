@@ -6,6 +6,7 @@ import { useState } from "react";
 import { ChevronDown, Menu, X } from "lucide-react";
 import { signOut } from "@/lib/auth/actions";
 import { APPLICATIONS, type ApplicationRole, type RoleType } from "@/lib/application/applicationTypes";
+import { APPLICATIONS_CLOSE_AT } from "@/lib/application/config";
 import { applicationRoleFromPath } from "@/lib/application/focus";
 import { useHackerDeadline } from "@/components/application/useHackerDeadline";
 import { timeLeftLabel, useTimeLeft } from "@/components/portal/TimeLeft";
@@ -59,57 +60,34 @@ function Left({ closeAt, className }: { closeAt: Date; className: string }) {
 }
 
 /**
- * How long the account has to apply, counting down to its own deadline: Dec 11 for a mentor,
- * volunteer or judge; for a hacker Dec 4 until it passes, then the extended Dec 6. An account with
- * both kinds of application sees both.
+ * How long a hacker has to apply: Dec 4 until it passes, then the extended Dec 6. Mentor, volunteer
+ * and judge applications have no deadline, so an account without a hacker application sees nothing
+ * here, and one with both sees the hacker deadline, named as such.
  */
 function Deadline({ roles }: { roles: ApplicationRole[] }) {
-  // Null until the visitor's clock is read: the hacker's date is left blank until then.
+  if (!roles.includes("hacker")) return null;
+  return <HackerDeadline named={roles.length > 1} />;
+}
+
+function HackerDeadline({ named }: { named: boolean }) {
+  // Null until the visitor's clock is read: the date is left blank until then.
   const hackers = useHackerDeadline();
   const hackerLeft = useTimeLeft(hackers?.closeAt);
-  const deadlines: { names: string[]; date: string | null; time: string; closeAt: Date; extended: boolean }[] = [];
-  for (const role of roles) {
-    const { name, closeDateLabel, closeTimeLabel, closeAt } = APPLICATIONS[role];
-    const shown =
-      role === "hacker"
-        ? { date: hackers?.dateLabel ?? null, closeAt: hackers?.closeAt ?? closeAt, extended: hackers?.extended ?? false }
-        : { date: closeDateLabel, closeAt, extended: false };
-    const deadline = deadlines.find((entry) => entry.closeAt.getTime() === shown.closeAt.getTime());
-    if (deadline) deadline.names.push(name);
-    else deadlines.push({ names: [name], time: closeTimeLabel, ...shown });
-  }
-
-  if (deadlines.length === 1) {
-    const [{ date, time, closeAt, extended }] = deadlines;
-    return (
-      <div className="flex flex-col items-start gap-1.5 leading-none">
-        <p className="text-xs tracking-wide text-tn-muted uppercase">
-          {roles.length === 1 ? "Application closes" : "Applications close"}
-        </p>
-        <Left closeAt={closeAt} className="text-base font-semibold text-tn-yellow" />
-        <p className="text-sm text-tn-muted">{date ? `${withoutYear(date)} · ${time}` : "\u00a0"}</p>
-        {extended && hackerLeft !== null && hackerLeft > 0 && (
-          <p className="mt-1 rounded border border-tn-yellow px-1.5 pt-[5px] pb-[3px] text-[11px] font-bold tracking-[0.12em] text-tn-yellow uppercase">
-            Extended
-          </p>
-        )}
-      </div>
-    );
-  }
-
+  const closeAt = hackers?.closeAt ?? APPLICATIONS_CLOSE_AT;
   return (
-    <div className="flex flex-col gap-2 leading-none">
-      <p className="text-xs tracking-wide text-tn-muted uppercase">Applications close</p>
-      {deadlines.map(({ names, date, closeAt, extended }) => (
-        <p key={closeAt.getTime()} className="flex flex-col gap-1 text-sm leading-[1.3] text-tn-ink">
-          <span>
-            <span className="font-semibold">{names.join(", ")}</span>
-            {date ? ` · ${withoutYear(date)}` : ""}
-            {extended ? " (extended)" : ""}
-          </span>
-          <Left closeAt={closeAt} className="font-semibold text-tn-yellow" />
+    <div className="flex flex-col items-start gap-1.5 leading-none">
+      <p className="text-xs tracking-wide text-tn-muted uppercase">
+        {named ? "Hacker application closes" : "Application closes"}
+      </p>
+      <Left closeAt={closeAt} className="text-base font-semibold text-tn-yellow" />
+      <p className="text-sm text-tn-muted">
+        {hackers ? `${withoutYear(hackers.dateLabel)} · ${hackers.timeLabel}` : "\u00a0"}
+      </p>
+      {hackers?.extended && hackerLeft !== null && hackerLeft > 0 && (
+        <p className="mt-1 rounded border border-tn-yellow px-1.5 pt-[5px] pb-[3px] text-[11px] font-bold tracking-[0.12em] text-tn-yellow uppercase">
+          Extended
         </p>
-      ))}
+      )}
     </div>
   );
 }

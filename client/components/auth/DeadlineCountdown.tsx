@@ -4,26 +4,12 @@ import { useEffect, useState } from 'react'
 import { useHackerDeadline } from '@/components/application/useHackerDeadline'
 import {
   APPLICATIONS_ORIGINAL_CLOSE_AT,
-  ROLE_APPLICATIONS_CLOSE_AT,
-  ROLE_APPLICATIONS_CLOSE_DATE_LABEL,
-  ROLE_APPLICATIONS_CLOSE_TIME_LABEL,
   hackerDeadline,
-  type HackerDeadline,
 } from '@/lib/application/config'
 
-// The later deadline, for mentors, volunteers and judges. Hackers' comes from useHackerDeadline: the
-// first one until it passes, then the extended one.
-const ROLE_DEADLINE: HackerDeadline = {
-  closeAt: ROLE_APPLICATIONS_CLOSE_AT,
-  dateLabel: ROLE_APPLICATIONS_CLOSE_DATE_LABEL,
-  dayLabel: ROLE_APPLICATIONS_CLOSE_DATE_LABEL.replace(/, \d{4}$/, ''),
-  timeLabel: ROLE_APPLICATIONS_CLOSE_TIME_LABEL,
-  extended: false,
-}
-
-const SUBJECTS = { hacker: 'Hacker applications', roles: 'Applications' }
-
-export type DeadlineKind = keyof typeof SUBJECTS
+// Only hackers have a deadline (useHackerDeadline: the first one until it passes, then the extended
+// one). Mentor, volunteer and judge applications have none, so they get no card.
+const subject = 'Hacker applications'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -39,23 +25,12 @@ const caps = 'font-semibold uppercase leading-none tracking-[0.12em]'
  * rolls over to the extended one: an "Extended" tag, the new day with the old one struck through
  * beside it, and the clock running to the new deadline. Which of the two applies is only known on
  * the visitor's clock, so the date stays hidden (its space kept) until that is read.
- *
- * `kind="roles"` counts down to the mentor, volunteer and judge deadline instead; `subject` names
- * what closes ("Mentor applications").
  */
-export function DeadlineCountdown({
-  className = '',
-  kind = 'hacker',
-  subject = SUBJECTS[kind],
-}: {
-  className?: string
-  kind?: DeadlineKind
-  subject?: string
-}) {
+export function DeadlineCountdown({ className = '' }: { className?: string }) {
   const hackers = useHackerDeadline()
   // Before the visitor's clock is read the first hacker deadline stands in, hidden, to hold the space.
-  const ready = kind === 'roles' || hackers !== null
-  const deadline = kind === 'roles' ? ROLE_DEADLINE : (hackers ?? hackerDeadline(APPLICATIONS_ORIGINAL_CLOSE_AT))
+  const ready = hackers !== null
+  const deadline = hackers ?? hackerDeadline(APPLICATIONS_ORIGINAL_CLOSE_AT)
   const { closeAt, dateLabel, dayLabel, timeLabel, extended, weekdayLabel, previousDayLabel } = deadline
   // "Dec 4, 2026": the year goes on the small line.
   const yearLabel = dateLabel.split(', ')[1] ?? ''
@@ -69,8 +44,7 @@ export function DeadlineCountdown({
   }, [closeAt])
 
   // The first hacker deadline running out is the rollover, not the close.
-  const last = kind === 'roles' || extended
-  const closed = ready && last && remaining !== null && remaining <= 0
+  const closed = ready && extended && remaining !== null && remaining <= 0
   const seconds = remaining === null ? null : Math.max(0, Math.floor(remaining / 1000))
   const days = seconds === null ? null : Math.floor(seconds / 86400)
   const digits = (n: number | null) => (n === null ? '--' : pad(n))

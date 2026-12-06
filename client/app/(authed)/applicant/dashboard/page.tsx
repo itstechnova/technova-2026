@@ -8,9 +8,7 @@ import { PageHeading, PortalPage } from "@/components/portal/PortalPage";
 import { ROLES, type RoleType } from "@/lib/application/applicationTypes";
 import {
   EVENT_DATES_SHORT_LABEL,
-  ROLE_APPLICATIONS_CLOSE_DATE_LABEL,
   applicationsOpen,
-  roleApplicationsOpen,
 } from "@/lib/application/config";
 import { SIGNUP_ROLE_KEY, applicationFocus } from "@/lib/application/focus";
 import { requireRole } from "@/lib/auth/dal";
@@ -35,11 +33,9 @@ function Submitted({ children }: { children: ReactNode }) {
   );
 }
 
-const ROLE_CLOSE_DAY = ROLE_APPLICATIONS_CLOSE_DATE_LABEL.replace(/, \d{4}$/, "");
-
 /**
  * The Overview of an account that is here to mentor, volunteer or judge: written around that
- * application, with its own deadline. Nothing about hacking.
+ * application, which has no deadline. Nothing about hacking.
  */
 function RoleOverview({
   role,
@@ -55,42 +51,35 @@ function RoleOverview({
   const lower = name.toLowerCase();
   const status = summary?.status ?? "not_started";
   const left = summary?.questionsLeft ?? 0;
-  const open = roleApplicationsOpen();
 
   const subtitle =
     status === "submitted"
       ? `Your ${lower} application is in. We’ll email you when your status changes.`
-      : open
-        ? `Finish your ${lower} application before the deadline.`
-        : "Applications are closed.";
+      : `Finish and submit your ${lower} application.`;
   const note =
     status === "submitted"
       ? "Application received. You can view what you submitted at any time; answers can’t be changed."
-      : !open
-        ? "The deadline to apply has passed, so new applications can no longer be submitted."
-        : status === "draft"
-          ? left > 0
-            ? `Your draft is saved. ${left} required ${left === 1 ? "question" : "questions"} left before you can submit.`
-            : "Your draft is saved and ready to submit. It has not been submitted."
-          : "You haven’t started yet. Your answers are saved as you go, so you can finish later.";
+      : status === "draft"
+        ? left > 0
+          ? `Your draft is saved. ${left} required ${left === 1 ? "question" : "questions"} left before you can submit.`
+          : "Your draft is saved and ready to submit. It has not been submitted."
+        : "You haven’t started yet. Your answers are saved as you go, so you can finish later.";
   const action =
     status === "submitted"
       ? { href: path, label: "View my application" }
-      : !open
-        ? undefined
-        : { href: path, label: status === "draft" ? "Continue application" : "Start application" };
+      : { href: path, label: status === "draft" ? "Continue application" : "Start application" };
 
   return (
     <PortalPage>
       <PageHeading title="Overview">{subtitle}</PageHeading>
-      <DeadlineBlock kind="roles" subject={`${name} applications`} note={note} action={action} />
+      <DeadlineBlock countdown={false} note={note} action={action} />
       {children}
       <MissionTracker
         current={status === "submitted" ? 2 : 1}
         steps={[
           { name: "Create account", note: "Done" },
-          { name: "Apply", note: `By ${ROLE_CLOSE_DAY}` },
-          { name: "Review", note: `After ${ROLE_CLOSE_DAY}` },
+          { name: "Apply", note: "Open now" },
+          { name: "Review", note: "Rolling basis" },
           { name: "Decision", note: "By email" },
           { name: name, note: EVENT_DATES_SHORT_LABEL },
         ]}
@@ -116,7 +105,7 @@ export default async function ApplicantDashboard() {
       {/* With one application the page above is already about it; several can be ranked. */}
       {rows.length > 1 && (
         <ApplicationsList
-          rankable={roleApplicationsOpen()}
+          rankable
           rows={rows.map(({ role, status, rank, questionsLeft }) => ({ role, status, rank, questionsLeft }))}
         />
       )}

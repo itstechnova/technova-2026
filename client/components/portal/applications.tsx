@@ -31,7 +31,8 @@ function statusText({ status, questionsLeft }: ApplicationRow) {
 }
 
 function actionLabel({ role, status }: ApplicationRow) {
-  if (status === "submitted" || Date.now() > APPLICATIONS[role].closeAt.getTime()) return "View";
+  const { closeAt } = APPLICATIONS[role];
+  if (status === "submitted" || (closeAt && Date.now() > closeAt.getTime())) return "View";
   return status === "draft" ? "Continue" : "Start application";
 }
 

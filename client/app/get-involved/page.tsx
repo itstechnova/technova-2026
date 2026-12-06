@@ -16,7 +16,7 @@ import { GET_INVOLVED_PATH } from "@/lib/roles";
 export const metadata: Metadata = {
   title: "Get involved: volunteer, mentor or judge",
   description:
-    "Not hacking? Help run TechNova 6 as a volunteer, mentor or judge on January 22-24, 2027 at the University of Waterloo. Applications close December 11, 2026.",
+    "Not hacking? Help run TechNova 6 as a volunteer, mentor or judge on January 22-24, 2027 at the University of Waterloo.",
   alternates: { canonical: GET_INVOLVED_PATH },
 };
 
