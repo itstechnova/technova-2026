@@ -79,6 +79,8 @@ function shapeFor(count: number): Shape {
   return { name: "Scorpius", width: 1, height: 0.45, points, lines: points.slice(1).map((_, i): [number, number] => [i, i + 1]) };
 }
 
+export type Box = { x: number; y: number; w: number; h: number };
+
 type Options = {
   /** How wide the constellation is, in the design's units. */
   width: number;
@@ -98,6 +100,10 @@ type Options = {
   openSeat?: number;
   /** The room kept at each side of the shape for logos, when the usual allowance is more than it needs. */
   margin?: number;
+  /** Turns the whole figure, in degrees clockwise, so it need not sit square on the page. */
+  tilt?: number;
+  /** Boxes the logos must keep clear of, in the constellation's own coordinates: other things in the sky. */
+  avoid?: Box[];
 };
 
 const STAR_SIZES = [38, 30, 44, 32, 40, 28, 36];
@@ -127,7 +133,6 @@ const SIDES: Point[] = [
   { x: -1, y: -1 },
 ];
 
-type Box = { x: number; y: number; w: number; h: number };
 const inside = (point: Point, box: Box, pad: number) => point.x > box.x - pad && point.x < box.x + box.w + pad && point.y > box.y - pad && point.y < box.y + box.h + pad;
 const crosses = (line: Line, box: Box, pad: number) => {
   for (let step = 0; step <= 64; step++) {
@@ -138,8 +143,21 @@ const crosses = (line: Line, box: Box, pad: number) => {
 const overlap = (a: Box, b: Box, pad: number) => a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad;
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
+/** The same figure turned by `degrees` clockwise, scaled again so its longer side is 1. */
+function tilted(shape: Shape, degrees: number): Shape {
+  if (!degrees) return shape;
+  const angle = (degrees * Math.PI) / 180;
+  const turned = shape.points.map(([x, y]) => [x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle)]);
+  const left = Math.min(...turned.map(([x]) => x));
+  const top = Math.min(...turned.map(([, y]) => y));
+  const width = Math.max(...turned.map(([x]) => x)) - left;
+  const height = Math.max(...turned.map(([, y]) => y)) - top;
+  const longer = Math.max(width, height);
+  return { ...shape, width: width / longer, height: height / longer, points: turned.map(([x, y]): [number, number] => [(x - left) / longer, (y - top) / longer]) };
+}
+
 /** One try at a constellation; `misfits` counts the logos that found no clear place. */
-function attempt(list: Logo[], shape: Shape, { width, shapeHeight, fit, open, seats, openSeat, margin }: Options) {
+function attempt(list: Logo[], shape: Shape, { width, shapeHeight, fit, open, seats, openSeat, margin, avoid = [] }: Options) {
   const seat = (i: number) => seats?.[i] ?? i;
   const openAt = openSeat ?? (open ? list.length : -1);
   // The shape is drawn inside a margin wide enough for a logo to sit on any side of an outer star.
@@ -210,7 +228,7 @@ function attempt(list: Logo[], shape: Shape, { width, shapeHeight, fit, open, se
       candidate.y + h < height + 1 &&
       !lines.some((line) => crosses(line, candidate, LINE_CLEARANCE)) &&
       ![...stars, ...blanks].some((other) => other !== star && inside(other, candidate, CLEARANCE + other.size / 2)) &&
-      ![...logos, ...reserved].some((taken) => overlap(taken, candidate, CLEARANCE));
+      ![...logos, ...reserved, ...avoid].some((taken) => overlap(taken, candidate, CLEARANCE));
     // Straight above or below reads best, so those sides get a head start.
     const score = (side: Point) => -(side.x * pull.x + side.y * pull.y) / Math.hypot(side.x, side.y) + (side.x === 0 ? 0.6 : side.y === 0 ? 0 : -0.2);
     const sides = [...SIDES].sort((a, b) => score(b) - score(a));
@@ -227,7 +245,7 @@ function attempt(list: Logo[], shape: Shape, { width, shapeHeight, fit, open, se
 
 export function layoutConstellation(list: Logo[], options: Options): Constellation {
   // With an open star the constellation is one star bigger than the list.
-  const shape = SHAPES.find(({ name }) => name === options.shape) ?? shapeFor(list.length + (options.open ? 1 : 0));
+  const shape = tilted(SHAPES.find(({ name }) => name === options.shape) ?? shapeFor(list.length + (options.open ? 1 : 0)), options.tilt ?? 0);
   // If the logos crowd each other, draw them smaller until they don't.
   // The long chain needs more height than the compact shapes.
   const crowd = shape.name === "Scorpius" ? 1.6 : 1;
@@ -251,27 +269,34 @@ function at(sky: Constellation, dx: number, dy: number): Constellation {
   };
 }
 
-// The whole sky, in the design's 1248-wide units: the north star at the top, the paid sponsors'
-// constellation under it on the left and the in-kind sponsors' on the right.
+// The whole sky, in the design's 1248-wide units. The north star sits at the top; the two
+// constellations are tilted and set at different heights around it so the sky does not read as a
+// grid: the Big Dipper sweeps down from the left, and Orion stands tall on the right, up beside the
+// north star.
 const WIDTH = 1248;
 const NORTH = { star: { x: WIDTH / 2, y: 48, size: 96 }, logoWidth: 340, logoTop: 118 };
 // The paid sponsors are the Big Dipper: Alkaid, Alioth, Dubhe and Phecda, with Merak left open.
-const MAIN = { x: 0, width: 760, shapeHeight: 260, fit: { w: 160, h: 58 }, shape: "Big Dipper", seats: [0, 2, 4, 6], openSeat: 5, margin: 96 };
+const MAIN = { x: 0, y: 150, width: 860, shapeHeight: 400, fit: { w: 160, h: 58 }, shape: "Big Dipper", seats: [0, 2, 4, 6], openSeat: 5, margin: 96, tilt: 26 };
 // The in-kind sponsors are Orion: his shoulders, his feet and his head. The belt is left plain.
-const IN_KIND = { x: 790, width: 458, shapeHeight: 290, fit: { w: 170, h: 72 }, shape: "Orion", seats: [1, 2, 6, 7, 0] };
+const IN_KIND = { x: 740, y: 0, width: 508, shapeHeight: 450, fit: { w: 170, h: 72 }, shape: "Orion", seats: [1, 2, 6, 7, 0], margin: 130, tilt: -14 };
 
 export function layoutSponsors() {
   const northHeight = (NORTH.logoWidth * NORTH_STAR.height) / NORTH_STAR.width;
   const north: Placed = { ...NORTH_STAR, x: (WIDTH - NORTH.logoWidth) / 2, y: NORTH.logoTop, w: NORTH.logoWidth, h: northHeight };
-  const top = NORTH.logoTop + northHeight + 20;
-  const main = layoutConstellation(SPONSORS, MAIN);
-  const inKind = layoutConstellation(IN_KIND_SPONSORS, IN_KIND);
-  // The shorter of the two is centred against the taller.
-  const height = Math.max(main.height, inKind.height);
-  const skies = [at(main, MAIN.x, top + (height - main.height) / 2), at(inKind, IN_KIND.x, top + (height - inKind.height) / 2)];
+  // Each constellation keeps its logos clear of the north star and of what is already in the sky.
+  const taken: Box[] = [north, { x: NORTH.star.x - NORTH.star.size / 2, y: NORTH.star.y - NORTH.star.size / 2, w: NORTH.star.size, h: NORTH.star.size }];
+  const skies = [
+    { list: SPONSORS, place: MAIN },
+    { list: IN_KIND_SPONSORS, place: IN_KIND },
+  ].map(({ list, place }) => {
+    const avoid = taken.map((box) => ({ ...box, x: box.x - place.x, y: box.y - place.y }));
+    const sky = at(layoutConstellation(list, { ...place, avoid }), place.x, place.y);
+    taken.push(...sky.logos, ...sky.stars.map((star) => ({ x: star.x - star.size / 2, y: star.y - star.size / 2, w: star.size, h: star.size })));
+    return sky;
+  });
   return {
     width: WIDTH,
-    height: top + height,
+    height: Math.max(...skies.map((sky, i) => [MAIN, IN_KIND][i].y + sky.height)),
     north: { star: NORTH.star, logo: north },
     logos: skies.flatMap((sky) => sky.logos),
     stars: skies.flatMap((sky) => sky.stars),
