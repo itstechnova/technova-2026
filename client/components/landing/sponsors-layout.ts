@@ -4,27 +4,27 @@
 // to the right list below. Nothing is placed by hand: each list takes stars of a real constellation
 // (see SHAPES and the two layouts at the bottom), and the stars no sponsor has taken are drawn plain.
 
-/** A logo file under public/images/sponsors; `width`/`height` are the image file's size. `size` gives the sponsor a larger or smaller star and logo than the rest. */
-export type Logo = { name: string; file: string; width: number; height: number; size?: "large" | "small" };
+/** A logo file under public/images/sponsors; `url` is the sponsor's website and `width`/`height` are the image file's size. `size` gives the sponsor a larger or smaller star and logo than the rest. */
+export type Logo = { name: string; file: string; url: string; width: number; height: number; size?: "large" | "small" };
 
 /** The gold sponsor: the north star, on its own above the constellations. */
-export const NORTH_STAR: Logo = { name: "Mintlify", file: "mintlify", width: 439, height: 98 };
+export const NORTH_STAR: Logo = { name: "Mintlify", file: "mintlify", url: "https://www.mintlify.com", width: 439, height: 98 };
 
 /** The paid sponsors' constellation: one star each. Bronze sponsors are `large`; the startup tier is left regular. */
 export const SPONSORS: Logo[] = [
-  { name: "Jane Street", file: "jane-street", width: 560, height: 149, size: "large" },
-  { name: "Shopify", file: "shopify", width: 440, height: 127, size: "large" },
-  { name: "Scotiabank", file: "scotiabank", width: 474, height: 68, size: "large" },
-  { name: "Accenture", file: "accenture", width: 457, height: 120 },
+  { name: "Jane Street", file: "jane-street", url: "https://www.janestreet.com", width: 560, height: 149, size: "large" },
+  { name: "Shopify", file: "shopify", url: "https://www.shopify.com", width: 440, height: 127, size: "large" },
+  { name: "Scotiabank", file: "scotiabank", url: "https://www.scotiabank.com", width: 474, height: 68, size: "large" },
+  { name: "Accenture", file: "accenture", url: "https://www.accenture.com", width: 457, height: 120 },
 ];
 
 /** The in-kind sponsors' constellation, with smaller stars and logos. */
 export const IN_KIND_SPONSORS: Logo[] = [
-  { name: "Wealthsimple", file: "wealthsimple", width: 560, height: 91, size: "small" },
-  { name: "Ubisoft Toronto", file: "ubisoft", width: 300, height: 275, size: "small" },
-  { name: "Saily", file: "saily", width: 300, height: 130, size: "small" },
-  { name: "Electronic Recycling Association", file: "era", width: 231, height: 250, size: "small" },
-  { name: "Adaption", file: "adaption", width: 560, height: 104, size: "small" },
+  { name: "Wealthsimple", file: "wealthsimple", url: "https://www.wealthsimple.com", width: 560, height: 91, size: "small" },
+  { name: "Ubisoft Toronto", file: "ubisoft", url: "https://toronto.ubisoft.com", width: 300, height: 275, size: "small" },
+  { name: "Saily", file: "saily", url: "https://saily.com", width: 300, height: 130, size: "small" },
+  { name: "Electronic Recycling Association", file: "era", url: "https://www.era.ca", width: 231, height: 250, size: "small" },
+  { name: "Adaption", file: "adaption", url: "https://adaptionlabs.ai", width: 560, height: 104, size: "small" },
 ];
 
 export type Placed = Logo & { x: number; y: number; w: number; h: number };
