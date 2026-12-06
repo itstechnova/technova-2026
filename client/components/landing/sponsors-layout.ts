@@ -276,9 +276,9 @@ function at(sky: Constellation, dx: number, dy: number): Constellation {
 const WIDTH = 1248;
 const NORTH = { star: { x: WIDTH / 2, y: 48, size: 96 }, logoWidth: 340, logoTop: 118 };
 // The paid sponsors are the Big Dipper: Alkaid, Alioth, Dubhe and Phecda, with Merak left open.
-const MAIN = { x: 0, y: 150, width: 860, shapeHeight: 400, fit: { w: 160, h: 58 }, shape: "Big Dipper", seats: [0, 2, 4, 6], openSeat: 5, margin: 96, tilt: 26 };
+const MAIN = { x: 0, y: 100, width: 860, shapeHeight: 400, fit: { w: 160, h: 58 }, shape: "Big Dipper", seats: [0, 2, 4, 6], openSeat: 5, margin: 96, tilt: 38 };
 // The in-kind sponsors are Orion: his shoulders, his feet and his head. The belt is left plain.
-const IN_KIND = { x: 740, y: 0, width: 508, shapeHeight: 450, fit: { w: 170, h: 72 }, shape: "Orion", seats: [1, 2, 6, 7, 0], margin: 130, tilt: -14 };
+const IN_KIND = { x: 740, y: 60, width: 508, shapeHeight: 450, fit: { w: 170, h: 72 }, shape: "Orion", seats: [1, 2, 6, 7, 0], margin: 130, tilt: -14 };
 
 export function layoutSponsors() {
   const northHeight = (NORTH.logoWidth * NORTH_STAR.height) / NORTH_STAR.width;
