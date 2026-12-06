@@ -1,14 +1,21 @@
 import type { CSSProperties } from "react";
 import { SectionHeading, action, wrap } from "@/components/landing/shared";
-import { NORTH_STAR, SPONSORS, layoutSponsors } from "@/components/landing/sponsors-layout";
+import { CAPTION, IN_KIND_SPONSORS, type Logo, NORTH_STAR, SPONSORS, layoutSponsors } from "@/components/landing/sponsors-layout";
 import { heading } from "@/components/portal/ui";
 
 // Figma "03 · Sponsors / #sponsors": the sponsors as a night sky. The gold sponsor is the north
-// star and the others are the stars of one constellation, the smaller sponsors with smaller stars
-// and logos. From `lg` up everything is placed as a share of the sky's box (worked out in
-// sponsors-layout.ts); below that the logos are stacked and in grids. The logos are not links yet.
+// star, the other paid sponsors are the stars of one constellation and the in-kind sponsors the
+// stars of a second, with smaller stars and logos. From `lg` up everything is placed as a share of
+// the sky's box (worked out in sponsors-layout.ts); below that the logos are stacked and in grids.
+// Each logo links to the sponsor's website.
 
 const SPONSOR_EMAIL = "sponsor@itstechnova.org";
+
+// The official event partners, shown beside the heading. `className` sets each logo's width.
+const PARTNERS: (Logo & { className: string })[] = [
+  { name: "Major League Hacking", file: "mlh", url: "https://mlh.io", width: 400, height: 168, className: "w-[104px]" },
+  { name: "Women in Computer Science, University of Waterloo", file: "wics", url: "https://wics.uwaterloo.ca", width: 500, height: 238, className: "w-[100px]" },
+];
 
 const SKY = layoutSponsors();
 const pct = (x: number, y: number, w: number): CSSProperties => ({
@@ -53,6 +60,15 @@ function NorthStar({ className = "", style }: { className?: string; style?: CSSP
   );
 }
 
+/** A sponsor's logo, linked to their website in a new tab. */
+function SponsorLogo({ name, file, url, width, height, className, linkClassName = "block" }: Logo & { className: string; linkClassName?: string }) {
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`${name} (opens in a new tab)`} className={`${linkClassName} transition-opacity hover:opacity-75`}>
+      <img src={src(file)} alt={name} width={width} height={height} loading="lazy" className={className} />
+    </a>
+  );
+}
+
 function Constellation() {
   const { north, open } = SKY;
   return (
@@ -69,13 +85,13 @@ function Constellation() {
         <Star key={index} index={index} rays={rays} className="absolute" style={pct(x - size / 2, y - size / 2, size)} />
       ))}
       <ul>
-        {[north.logo, ...SKY.logos].map(({ name, file, width, height, x, y, w }) => (
-          <li key={name} className="absolute" style={pct(x, y, w)}>
-            <img src={src(file)} alt={name} width={width} height={height} loading="lazy" className="h-auto w-full" />
+        {[north.logo, ...SKY.logos].map((logo) => (
+          <li key={logo.name} className="absolute" style={pct(logo.x, logo.y, logo.w)}>
+            <SponsorLogo {...logo} className="h-auto w-full" />
           </li>
         ))}
       </ul>
-      <p className="absolute text-xl leading-[1.4] whitespace-nowrap text-tn-muted" style={{ left: `${((open.x - 85) / SKY.width) * 100}%`, top: `${((open.y + 24) / SKY.height) * 100}%` }}>
+      <p className="absolute text-xl leading-[1.4] whitespace-nowrap text-tn-muted" style={{ left: `${((open.x + CAPTION.x) / SKY.width) * 100}%`, top: `${((open.y + CAPTION.y) / SKY.height) * 100}%` }}>
         And more to come!
       </p>
     </div>
@@ -87,19 +103,19 @@ function LogoGrid() {
     <div className="mt-10 lg:hidden">
       <div className="scroll-in flex flex-col items-center gap-3">
         <NorthStar className="size-14" />
-        <img src={src(NORTH_STAR.file)} alt={NORTH_STAR.name} width={NORTH_STAR.width} height={NORTH_STAR.height} loading="lazy" className="h-auto max-h-16 w-auto max-w-[70%]" />
+        <SponsorLogo {...NORTH_STAR} linkClassName="flex w-full justify-center" className="h-auto max-h-16 w-auto max-w-[70%]" />
       </div>
       <ul className="mt-10 grid grid-cols-2 items-center gap-x-8 gap-y-8 sm:grid-cols-3">
-        {SPONSORS.filter(({ size }) => size !== "small").map(({ name, file, width, height }) => (
-          <li key={name} className="scroll-in flex justify-center">
-            <img src={src(file)} alt={name} width={width} height={height} loading="lazy" className="h-auto max-h-14 w-auto max-w-full" />
+        {SPONSORS.map((logo) => (
+          <li key={logo.name} className="scroll-in flex justify-center">
+            <SponsorLogo {...logo} linkClassName="flex w-full justify-center" className="h-auto max-h-14 w-auto max-w-full" />
           </li>
         ))}
       </ul>
       <ul className="mt-10 flex flex-wrap items-center justify-center gap-x-10 gap-y-6">
-        {SPONSORS.filter(({ size }) => size === "small").map(({ name, file, width, height }) => (
-          <li key={name} className="scroll-in">
-            <img src={src(file)} alt={name} width={width} height={height} loading="lazy" className="h-auto max-h-8 w-auto max-w-[9rem]" />
+        {IN_KIND_SPONSORS.map((logo) => (
+          <li key={logo.name} className="scroll-in">
+            <SponsorLogo {...logo} className="h-auto max-h-8 w-auto max-w-[9rem]" />
           </li>
         ))}
       </ul>
@@ -114,10 +130,12 @@ export function Sponsors() {
       <div className={`${wrap} py-20 lg:py-28`}>
         <div className="flex flex-col gap-x-12 gap-y-8 md:flex-row md:items-end md:justify-between">
           <SectionHeading title="Our sponsors">Helping make TechNova possible.</SectionHeading>
-          {/* MLH, the event's official partner, sits apart from the sponsors. */}
-          <div className="scroll-in flex items-center gap-4 md:pb-1">
-            <p className="text-sm leading-[1.4] text-tn-muted">Official event partner</p>
-            <img src="/images/sponsors/mlh.webp" alt="Major League Hacking" width={400} height={168} loading="lazy" className="h-auto w-[104px]" />
+          {/* The event's official partners sit apart from the sponsors. */}
+          <div className="scroll-in flex flex-wrap items-center gap-x-5 gap-y-3 md:pb-1">
+            <p className="text-sm leading-[1.4] text-tn-muted">Official event partners</p>
+            {PARTNERS.map(({ className, ...partner }) => (
+              <SponsorLogo key={partner.name} {...partner} className={`h-auto ${className}`} />
+            ))}
           </div>
         </div>
         <Constellation />
