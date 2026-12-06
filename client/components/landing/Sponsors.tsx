@@ -11,6 +11,12 @@ import { heading } from "@/components/portal/ui";
 
 const SPONSOR_EMAIL = "sponsor@itstechnova.org";
 
+// The official event partners, shown beside the heading. `className` sets each logo's width.
+const PARTNERS: (Logo & { className: string })[] = [
+  { name: "Major League Hacking", file: "mlh", url: "https://mlh.io", width: 400, height: 168, className: "w-[104px]" },
+  { name: "Women in Computer Science, University of Waterloo", file: "wics", url: "https://wics.uwaterloo.ca", width: 500, height: 238, className: "w-[100px]" },
+];
+
 const SKY = layoutSponsors();
 const pct = (x: number, y: number, w: number): CSSProperties => ({
   left: `${(x / SKY.width) * 100}%`,
@@ -124,10 +130,12 @@ export function Sponsors() {
       <div className={`${wrap} py-20 lg:py-28`}>
         <div className="flex flex-col gap-x-12 gap-y-8 md:flex-row md:items-end md:justify-between">
           <SectionHeading title="Our sponsors">Helping make TechNova possible.</SectionHeading>
-          {/* MLH, the event's official partner, sits apart from the sponsors. */}
-          <div className="scroll-in flex items-center gap-4 md:pb-1">
-            <p className="text-sm leading-[1.4] text-tn-muted">Official event partner</p>
-            <img src="/images/sponsors/mlh.webp" alt="Major League Hacking" width={400} height={168} loading="lazy" className="h-auto w-[104px]" />
+          {/* The event's official partners sit apart from the sponsors. */}
+          <div className="scroll-in flex flex-wrap items-center gap-x-5 gap-y-3 md:pb-1">
+            <p className="text-sm leading-[1.4] text-tn-muted">Official event partners</p>
+            {PARTNERS.map(({ className, ...partner }) => (
+              <SponsorLogo key={partner.name} {...partner} className={`h-auto ${className}`} />
+            ))}
           </div>
         </div>
         <Constellation />
