@@ -58,7 +58,7 @@ export default async function ApplicationPage({
         profile={profile}
         resumePath={resumePath}
         accountDraft={accountDraft}
-        closed={!applicationsOpen()}
+        closed={!applicationsOpen(new Date(), user.id)}
       />
     </Suspense>
   );

@@ -17,7 +17,7 @@ export type SaveDraftResult = { ok: true; savedAt: string } | { ok: false }
 export async function saveHackerDraft(encodedAnswers: unknown, step: unknown): Promise<SaveDraftResult> {
   // Server Actions are public endpoints: re-check the session and treat the input as untrusted.
   const user = await requireRole(['applicant', 'admin'])
-  if (!user || !applicationsOpen()) return { ok: false }
+  if (!user || !applicationsOpen(new Date(), user.id)) return { ok: false }
 
   const savedAt = new Date().toISOString()
   const supabase = await createClient()

@@ -26,7 +26,7 @@ export async function submitHackerApplication(encodedAnswers: string): Promise<S
   const user = await requireRole(['applicant', 'admin'])
   if (!user) return { ok: false, error: 'Please sign in again.' }
 
-  if (!applicationsOpen()) {
+  if (!applicationsOpen(new Date(), user.id)) {
     return { ok: false, error: 'Applications are closed.' }
   }
 
