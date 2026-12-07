@@ -10,11 +10,14 @@ export const APPLICATIONS_ORIGINAL_CLOSE_AT = new Date("2026-12-05T04:59:59Z");
 export const APPLICATIONS_CLOSE_AT = new Date("2026-12-07T04:59:59Z");
 export const SUPPORT_EMAIL = "hello@itstechnova.org";
 
-// Applicants let in after the close, by account id, and until when. One so far: a finished draft
-// that was saved seconds before the deadline. Open to that account for 24 hours, until 2:00 AM
-// Eastern on Tuesday, Dec 8, 2026. Nothing shown on the site changes for anyone.
+// Applicants let in after the close, by account id, and until when. Three so far, each working on
+// a draft in the last minutes before the deadline. Open to those accounts until 1:00 PM Eastern on
+// Tuesday, Dec 8, 2026. Nothing shown on the site changes for anyone.
+const LATE_SUBMISSION_UNTIL = new Date("2026-12-08T18:00:00Z");
 const LATE_SUBMISSION_CLOSE_AT: Record<string, Date> = {
-  "25691cf2-c88d-4bf0-b656-62844ed40f5c": new Date("2026-12-08T07:00:00Z"),
+  "25691cf2-c88d-4bf0-b656-62844ed40f5c": LATE_SUBMISSION_UNTIL,
+  "7d016c58-1ad7-47b4-910d-8f07dc9462d0": LATE_SUBMISSION_UNTIL,
+  "adf92676-f342-403d-a378-fd5bbac9fc3d": LATE_SUBMISSION_UNTIL,
 };
 
 /**
