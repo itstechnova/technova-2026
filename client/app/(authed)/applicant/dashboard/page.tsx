@@ -128,7 +128,7 @@ export default async function ApplicantDashboard() {
 
   return (
     <PortalPage>
-      <DraftOverview userId={user.id} accountDraft={accountDraft} closed={!applicationsOpen()}>
+      <DraftOverview userId={user.id} accountDraft={accountDraft} closed={!applicationsOpen(new Date(), user.id)}>
         {applications}
       </DraftOverview>
     </PortalPage>

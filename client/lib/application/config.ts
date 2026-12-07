@@ -10,7 +10,22 @@ export const APPLICATIONS_ORIGINAL_CLOSE_AT = new Date("2026-12-05T04:59:59Z");
 export const APPLICATIONS_CLOSE_AT = new Date("2026-12-07T04:59:59Z");
 export const SUPPORT_EMAIL = "hello@itstechnova.org";
 
-export const applicationsOpen = (now: Date = new Date()) => now <= APPLICATIONS_CLOSE_AT;
+// Applicants let in after the close, by account id, and until when. One so far: a finished draft
+// that was saved seconds before the deadline. Open to that account for 24 hours, until 2:00 AM
+// Eastern on Tuesday, Dec 8, 2026. Nothing shown on the site changes for anyone.
+const LATE_SUBMISSION_CLOSE_AT: Record<string, Date> = {
+  "25691cf2-c88d-4bf0-b656-62844ed40f5c": new Date("2026-12-08T07:00:00Z"),
+};
+
+/**
+ * Whether the hacker application can still be saved and submitted. Pass the signed-in account's id
+ * to count a late-submission window that account has been given.
+ */
+export const applicationsOpen = (now: Date = new Date(), userId?: string) => {
+  if (now <= APPLICATIONS_CLOSE_AT) return true;
+  const lateCloseAt = userId ? LATE_SUBMISSION_CLOSE_AT[userId] : undefined;
+  return lateCloseAt !== undefined && now <= lateCloseAt;
+};
 
 /** The hacker deadline as the site shows it. */
 export type HackerDeadline = {
