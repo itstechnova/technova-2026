@@ -18,6 +18,8 @@ const LATE_SUBMISSION_CLOSE_AT: Record<string, Date> = {
   "25691cf2-c88d-4bf0-b656-62844ed40f5c": LATE_SUBMISSION_UNTIL,
   "7d016c58-1ad7-47b4-910d-8f07dc9462d0": LATE_SUBMISSION_UNTIL,
   "adf92676-f342-403d-a378-fd5bbac9fc3d": LATE_SUBMISSION_UNTIL,
+  // One more account, opened after that window ended: until 11:59 PM Eastern on Wednesday, Dec 9, 2026.
+  "340d01a4-9c8e-47d1-a6df-371290b06279": new Date("2026-12-10T04:59:59Z"),
 };
 
 /**
