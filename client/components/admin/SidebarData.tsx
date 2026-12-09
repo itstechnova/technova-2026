@@ -1,4 +1,4 @@
-import { LayoutDashboard, Code2, GraduationCap, HeartHandshake, Users, Mail } from 'lucide-react'
+import { LayoutDashboard, Code2, GraduationCap, HeartHandshake, Users, Mail, ChartColumn } from 'lucide-react'
 
 export const SidebarData = [
   {
@@ -8,6 +8,11 @@ export const SidebarData = [
         title: "Dashboard",
         icon: <LayoutDashboard />,
         link: "/admin/dashboard"
+      },
+      {
+        title: "Analytics",
+        icon: <ChartColumn />,
+        link: "/admin/analytics"
       },
     ]
   },

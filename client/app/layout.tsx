@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Righteous, Josefin_Sans, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { Analytics } from "@/components/Analytics";
 import {
   EVENT_END_DATE,
   EVENT_NAME,
@@ -144,6 +145,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
         />
         {children}
+        <Analytics />
       </body>
     </html>
   );
