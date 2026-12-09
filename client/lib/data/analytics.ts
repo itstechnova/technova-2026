@@ -2,7 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { logSupabaseError } from '@/lib/supabase/logError'
 
 // The numbers behind /admin/analytics, as public.analytics_report returns them
-// (supabase/migrations/20261209180000_analytics_events.sql).
+// (supabase/migrations/20261209191233_analytics_events.sql).
 export type AnalyticsReport = {
   totals: { pageviews: number; visitors: number; clicks: number; sponsor_clicks: number }
   daily: { day: string; pageviews: number; visitors: number }[]

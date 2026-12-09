@@ -1,7 +1,7 @@
 "use client";
 
 // Site analytics: records page views, clicks and sponsor impressions in the site's own Supabase
-// table (public.analytics_event, see supabase/migrations/20261209180000_analytics_events.sql),
+// table (public.analytics_event, see supabase/migrations/20261209191233_analytics_events.sql),
 // which /admin/analytics reads back.
 //
 // What is recorded: the page's path (no query string), what was clicked and where it leads, the

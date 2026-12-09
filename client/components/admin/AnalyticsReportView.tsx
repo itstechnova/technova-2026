@@ -112,7 +112,7 @@ export function AnalyticsReportView({ report, days }: { report: AnalyticsReport 
       {!report ? (
         <Panel title="No analytics to show yet">
           <p className="text-sm text-slate-600">
-            The report could not be loaded. If this is a new setup, apply <code>supabase/migrations/20261209180000_analytics_events.sql</code> to the
+            The report could not be loaded. If this is a new setup, apply <code>supabase/migrations/20261209191233_analytics_events.sql</code> to the
             Supabase project, then reload this page.
           </p>
         </Panel>
