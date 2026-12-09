@@ -61,9 +61,28 @@ function NorthStar({ className = "", style }: { className?: string; style?: CSSP
 }
 
 /** A sponsor's logo, linked to their website in a new tab. */
-function SponsorLogo({ name, file, url, width, height, className, linkClassName = "block" }: Logo & { className: string; linkClassName?: string }) {
+function SponsorLogo({
+  name,
+  file,
+  url,
+  width,
+  height,
+  className,
+  linkClassName = "block",
+  kind = "sponsor",
+}: Logo & { className: string; linkClassName?: string; kind?: "sponsor" | "partner" }) {
   return (
-    <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`${name} (opens in a new tab)`} className={`${linkClassName} transition-opacity hover:opacity-75`}>
+    // The data-track attributes name this logo's clicks and views in the site analytics.
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`${name} (opens in a new tab)`}
+      data-track={name}
+      data-track-category={kind}
+      data-track-impression={name}
+      className={`${linkClassName} transition-opacity hover:opacity-75`}
+    >
       <img src={src(file)} alt={name} width={width} height={height} loading="lazy" className={className} />
     </a>
   );
@@ -134,7 +153,7 @@ export function Sponsors() {
           <div className="scroll-in flex flex-wrap items-center gap-x-5 gap-y-3 md:pb-1">
             <p className="text-sm leading-[1.4] text-tn-muted">Official event partners</p>
             {PARTNERS.map(({ className, ...partner }) => (
-              <SponsorLogo key={partner.name} {...partner} className={`h-auto ${className}`} />
+              <SponsorLogo key={partner.name} {...partner} kind="partner" className={`h-auto ${className}`} />
             ))}
           </div>
         </div>

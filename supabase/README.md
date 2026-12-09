@@ -32,6 +32,11 @@ to run it again, or refuse because production has a version the repo doesn't.
   lists; gives `public.hacker_draft` a `role` column (existing rows become `hacker`) and a primary
   key of (user_id, role). **Not yet applied to production. Apply it together with the code that
   sends `role`**: the code live before it saves drafts by user_id alone.
+- `20261209180000_analytics_events.sql`: site analytics. Adds `public.analytics_event` (page views,
+  clicks and sponsor impressions; anyone may insert, only admins may read) and
+  `public.analytics_report(days)`, which /admin/analytics calls. Additive and idempotent. **Not yet
+  applied to production**: until it is, the site records nothing and the admin page says so. If
+  production records it under a different version, rename this file to match.
 
 Apply in filename order with `supabase db push` (linked project) or by pasting each file into the
 dashboard SQL editor. Both can be re-run safely.
