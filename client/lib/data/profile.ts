@@ -1,9 +1,9 @@
 import 'server-only'
 
-import { resume } from '@/lib/application/forms/shared'
+import { dietaryRestrictions, resume } from '@/lib/application/forms/shared'
 import type { Answers } from '@/lib/application/types'
 import { fileOwner, validateFilePath } from '@/lib/application/validate'
-import { PROFILE_FIELDS } from '@/lib/profile/fields'
+import { PROFILE_FIELDS, parseDietary } from '@/lib/profile/fields'
 import { createClient } from '@/lib/supabase/server'
 
 /**
@@ -43,4 +43,21 @@ export async function getResumePath(userId: string): Promise<string | null> {
     return null
   }
   return path
+}
+
+/**
+ * The dietary restrictions on the user's own public.user row, or an empty list when they haven't
+ * answered. A failed read, or a stored value that isn't a valid answer, is treated as unanswered.
+ */
+export async function getDietaryRestrictions(userId: string): Promise<string[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('user')
+    .select(dietaryRestrictions.id)
+    .eq('user_id', userId)
+    .maybeSingle()
+
+  if (error) console.error('getDietaryRestrictions: failed to load user row', error)
+  const parsed = parseDietary((data as Record<string, unknown> | null)?.[dietaryRestrictions.id])
+  return 'value' in parsed ? parsed.value : []
 }

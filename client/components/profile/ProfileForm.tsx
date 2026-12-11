@@ -6,9 +6,19 @@ import { patchStoredDraft } from "@/components/application/useApplicationDraft";
 import { Section, textLink } from "@/components/portal/PortalPage";
 import { buttonPrimary, buttonSecondary, controlInput, fieldError } from "@/components/portal/ui";
 import { SUPPORT_EMAIL } from "@/lib/application/config";
+import { MultiChoiceField } from "@/components/application/questions/MultiChoiceField";
 import { RequirementTag } from "@/components/application/questions/QuestionShell";
 import { ResumeControl, useResumeUpload } from "@/components/resume/ResumeControl";
-import { firstName, lastName, phoneNumber, pronouns, resume, shirtSize } from "@/lib/application/forms/shared";
+import {
+  DIETARY_NONE,
+  dietaryRestrictions,
+  firstName,
+  lastName,
+  phoneNumber,
+  pronouns,
+  resume,
+  shirtSize,
+} from "@/lib/application/forms/shared";
 import { saveProfile } from "@/lib/profile/actions";
 import { REQUIRED_PROFILE_FIELDS, type ProfileField, type ProfileState, type ProfileValues } from "@/lib/profile/fields";
 
@@ -53,19 +63,32 @@ function ResumeSection({ path, onChange }: { path: string; onChange: (path: stri
   );
 }
 
+/** "None" stands alone: ticking it clears the rest, and ticking anything else clears it. */
+function withNoneExclusive(previous: string[], next: string[]): string[] {
+  if (next.includes(DIETARY_NONE) && !previous.includes(DIETARY_NONE)) return [DIETARY_NONE];
+  return next.length > 1 ? next.filter((entry) => entry !== DIETARY_NONE) : next;
+}
+
 type ProfileFormProps = {
   userId: string;
   initial: ProfileValues;
+  /** The dietary restrictions on their account; empty when they haven't answered. */
+  dietary: string[];
   /** The resume on their account, if any. */
   resumePath: string | null;
   email: string;
 };
 
 /** Profile & settings (Figma "04 · Hacker dashboard / Profile & settings"). */
-export function ProfileForm({ userId, initial, resumePath, email }: ProfileFormProps) {
-  const [state, formAction, pending] = useActionState<ProfileState, FormData>(saveProfile, { values: initial });
+export function ProfileForm({ userId, initial, dietary: initialDietary, resumePath, email }: ProfileFormProps) {
+  const [state, formAction, pending] = useActionState<ProfileState, FormData>(saveProfile, {
+    values: initial,
+    dietary: initialDietary,
+  });
   const { values, errors = {} } = state;
   const [resumeFile, setResumeFile] = useState(resumePath ?? "");
+  // Held here, not in the form's own fields (which reset after each save), and sent as one JSON list.
+  const [dietary, setDietary] = useState(initialDietary);
 
   // An unfinished application in this browser asks for the same details: keep it in step.
   useEffect(() => {
@@ -149,6 +172,16 @@ export function ProfileForm({ userId, initial, resumePath, email }: ProfileFormP
             )}
           </div>
         </div>
+      </Section>
+
+      <Section title="Meals">
+        <input type="hidden" name={dietaryRestrictions.id} value={JSON.stringify(dietary)} />
+        <MultiChoiceField
+          question={dietaryRestrictions}
+          value={dietary}
+          onChange={(next) => setDietary((previous) => withNoneExclusive(previous, next))}
+          error={errors[dietaryRestrictions.id]}
+        />
       </Section>
 
       <ResumeSection
